@@ -4,26 +4,33 @@ Last updated: 2026-12-14.
 
 ## Summary
 
-Tropicália FM is being written from scratch. The core library (settings, playback state machine, audio processing)
-is finished and tested. The game plugin has its skeleton (loader entry, log, settings, read-only identification of
-game build 1.0.2.1) and is being built in three phases. **No release exists yet, and nothing has been validated in
-game.**
+Tropicália FM 0.1.0-rc.1 is an experimental test build of a plugin written from scratch. Every feature of 0.1.0 is
+implemented and covered by unit tests and the Windows CI build, but **nothing has been validated in game yet**: the
+in-game run of `docs/testing/manual-test-matrix.md` on the reference setup is the next step.
 
 ## State by area
 
-| Area | State | Evidence |
-| --- | --- | --- |
-| Settings file (`tropicalia-fm.toml`) | Implemented, unit-tested | core tests |
-| Exclusive playback state machine | Implemented, simulated and fuzzed | core tests |
-| Loudness normalizer and limiter | Implemented, unit-tested against BS.1770 reference values | core tests |
-| Plugin skeleton and build identification | Implemented, not yet run in game | Windows CI build |
-| Phase 1: station, audio, exclusive playback, volume guard | Not started | |
-| Phase 2: song and artist text | Not started | |
-| Phase 3: album cover, controller, local files | Not started | |
-| In-game validation | Not done | `docs/testing/manual-test-matrix.md` |
+| Area | Implemented | Automated evidence | In game |
+| --- | --- | --- | --- |
+| Settings file (`tropicalia-fm.toml`) | yes | core tests (parsing, ranges, typos, shipped example) | not validated |
+| Game build identification (1.0.2.1) | yes | plugin tests, Windows memory test | not validated |
+| Station on the wheel, label | yes | layout tests of the station copy | not validated |
+| Spotify audio through the game | yes | core route tests (ring, blocks, carrier change) | not validated |
+| Loudness normalizer and limiter | yes | core tests against BS.1770 reference values | not validated |
+| Exclusive and classic playback | yes | state-machine simulations and fuzz test | not validated |
+| Volume file and exit guard | yes | file format tests | not validated |
+| Song title and artist on our station only | yes | key scheme and decision tests | not validated |
+| Controller shortcuts (Xbox, DualSense) | yes | combo and report-parsing tests | not validated |
+| Custom station icon, album cover | no | | |
 
 "Validated" in this project means tested by a person in the game on the reference setup (Windows 11, game build
 1.0.2.1, VODKA loader, Spotify Desktop). Unit tests and simulations are reported as such.
+
+## Test results (CI, Windows x64 MSVC)
+
+- Core: 50 tests pass (Linux and Windows).
+- Plugin: 15 tests pass on Windows.
+- fmt and clippy with `-D warnings` clean on the whole workspace.
 
 ## Decisions
 
@@ -32,14 +39,19 @@ game.**
 - ADR 0003: exclusive playback as an explicit state machine; volume is never restored on a timer.
 - ADR 0004: measured loudness normalization instead of a fixed multiplier.
 
-## Blockers and risks
+## Known risks (to be answered by the in-game run)
 
-- Workflow files can only be changed by the repository owner (the automation token has no `workflow` scope).
-- Whether the game's stations stop producing audio in the pause menu is unverified (test P-05).
+- Whether the game's stations stop producing audio in the pause menu (test P-03); if not, a direct signal is needed.
+- Spotify started for the first time in a session has no audio session until it plays; the first fraction of a
+  second could be heard on the desktop before it is lowered.
+- If Spotify is closed while it is lowered and the exit guard gives up (15 minutes), Spotify stays quiet until the
+  next game start puts it back.
 - Addresses are specific to build 1.0.2.1; another build is refused, not supported.
+- Workflow files can only be changed by the repository owner (the automation token has no `workflow` scope).
 
 ## Next tasks
 
-1. Phase 1 of the plugin, then a test build for the owner to try in game.
-2. Phase 2 and phase 3, each with its own test build.
-3. Experimental release `v0.1.0-rc.1` once phase 3 is in; stable `v0.1.0` only after in-game validation.
+1. In-game run of the critical rows of the manual test matrix on 0.1.0-rc.1.
+2. Fix what it finds; tune the normalizer from real logs.
+3. Stable 0.1.0 once every critical row passes.
+4. Then: custom station icon and album cover, keyboard shortcuts (ROADMAP.md).

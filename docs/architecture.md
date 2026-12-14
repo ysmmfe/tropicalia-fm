@@ -11,38 +11,40 @@ The core is tested on any OS (the Linux CI job); the plugin's tests run on Windo
 
 ## Plugin modules
 
-Written from scratch in phases (ROADMAP.md). ✓ exists, ○ planned.
+Written from scratch for this project.
 
-| Concern | Module | State |
-| --- | --- | --- |
-| Loader entry, start-up thread | `lib.rs` | ✓ |
-| Windows loader/process wrappers (the only `unsafe` for them) | `win.rs` | ✓ |
-| Log file | `logging.rs` | ✓ |
-| Settings | `settings.rs` -> core `config` | ✓ |
-| Game image and build identification (read-only) | `game.rs`, `game/mem.rs` | ✓ |
-| Patching primitives (page protection, detours, vtable slots) | `game/patch.rs` | ○ phase 1 |
-| Station on the wheel (clone of an idle station, label, icon slot) | `station/` | ○ phase 1 |
-| Audio capture (WASAPI process loopback of Spotify.exe) | `audio/capture.rs` | ○ phase 1 |
-| Audio injection into the station's stream, ring buffer | `audio/inject.rs` | ○ phase 1 |
-| Audio processing | core `dsp` | ✓ |
-| Spotify through Windows media sessions (status, metadata, commands) | `media.rs` | ○ phase 1 |
-| Spotify's session volume, volume file, exit guard | `volume.rs`, `guard.rs` | ○ phase 1 |
-| Playback decisions | core `playback` | ✓ |
-| Song and artist text, scoped to our station | `metadata.rs` | ○ phase 2 |
-| Album cover as the station icon | `artwork.rs` | ○ phase 3 |
-| Controller and keyboard shortcuts | `controls.rs` | ○ phase 3 |
-| Local-file loudness | `localfiles.rs` | ○ phase 3 |
+| Concern | Module |
+| --- | --- |
+| Loader entry, start-up thread, exit-guard entry | `lib.rs` |
+| Windows loader, process, COM and named-lock wrappers | `win.rs` |
+| Log file, settings | `logging.rs`, `settings.rs` -> core `config` |
+| Game image and build identification (PE timestamp, or the code at the hook site) | `game.rs` |
+| Facts about build 1.0.2.1: addresses and structure offsets | `game/addr.rs` |
+| Checked reads of game memory, scans | `game/mem.rs` |
+| The radio object: station list, wheel, the player's station | `game/radio.rs` |
+| Writing protected memory (vtable slots, code) with the old value checked first | `patch.rs` |
+| Function detours (near thunks, trampolines; chains onto another mod's jump) | `detour.rs` |
+| Our station: copy of an idle station, wheel slot, UI row, label | `station.rs` |
+| Spotify's audio into the station's streams (stream player vtable hook) | `route.rs` -> core `route` |
+| Spotify's audio capture (WASAPI process loopback) | `capture.rs` |
+| Spotify through Windows' media session (status, track, commands) | `media.rs` |
+| Spotify's session volume, volume file, exit guard | `volume.rs` |
+| Main loop: game view, playback controller, volume, feeding | `director.rs` -> core `playback`, `route::Activity` |
+| Song and artist text, only for our station | `songtext.rs` |
+| Controller shortcuts (XInput, DualSense over HID) | `controls.rs`, wired in `extras.rs` |
 
-Game addresses and structure offsets are facts about build 1.0.2.1; they are collected in one place
-(`game/addresses.rs`) with a note on how each was found, and each patch site is checked byte for byte before it is
-touched, so another build is refused instead of corrupted.
+Every patch site is checked before it is touched (the vtable slot must hold the game's function, a function's first
+bytes must be its known prologue or another mod's jump), so another build is refused instead of corrupted.
+
+Not in 0.1.0: a custom station icon and the album cover as the icon. Both need the game's texture system, which the
+plugin would have to call into from outside the render thread; that is left for after the base is validated in game.
 
 ## Audio path
 
 ```
-Spotify.exe --(WASAPI process loopback, beat.rs)--> x 1/V_LOW compensation --> ring buffer (inject.rs)
-  --> per mixer tick (256 frames, 48 kHz): local-file gain (loud.rs) --> [audio] chain (core dsp:
-      normalizer -> gain_db -> limiter) --> + carrier headroom --> the game's wave player buffers
+Spotify.exe --(WASAPI process loopback, capture.rs)--> x 1/LOW compensation --> ring (core route::Ring)
+  --> per mixer tick (256 frames, 48 kHz, core route::Mixer): [audio] chain (core dsp:
+      normalizer -> gain_db -> limiter) --> + carrier headroom --> the game's stream player buffers (route.rs)
   --> the game's mixer: radio volume, vehicle/interior/distance effects --> speakers
 ```
 
@@ -87,10 +89,16 @@ Rules the tests enforce: the desktop volume comes back only in `Released` or `Fi
 is re-sent on timeout and abandoned into `Recovering` (volume still lowered) after three attempts; a status-read error
 never triggers a command; a deterministic fuzz test checks that Spotify is never audible on the desktop.
 
-The media thread feeds the controller one `Observation` per tick (about every 250 ms): station active (the game runs
-our station's wave players or the player's radio is on it), audio route ready (hook in, capture running, volume file
-writable), Spotify status. It carries out the `Output`: one GSMTC command (waited for at most 1 s; acknowledgements
-are not trusted), keep-lowered and feed flags for `SpotifyVolume::tick_exclusive`.
+The main thread (`director.rs`) feeds the controller one `Observation` every 50 ms (Spotify's status is read every
+250 ms): station active (core `route::Activity`: the player's radio is on our station and its streams run, or the game
+keeps running them after that, or a world radio with `world_radios`), audio route ready (hook in, capture running),
+Spotify's status. It carries out the `Output`: the volume is lowered before any play goes out and restored only when
+the controller allows it; at most one media command (not waited for: acknowledgements are not trusted); audio is fed
+into the game only while Spotify is confirmed lowered and compensated.
+
+With `exclusive = false` the same controller runs in classic mode: Spotify belongs to the desktop (volume restored)
+whenever the station does not play it, always after a confirmed pause; Spotify started by hand is left alone, and
+`pause_on_start` pauses it once at the first look.
 
 When the game process simply exits, no plugin thread gets to run its shutdown; the exit guard does it instead. In
 exclusive mode the volume file carries an `exclusive` marker, and the guard pauses Spotify through GSMTC and waits to

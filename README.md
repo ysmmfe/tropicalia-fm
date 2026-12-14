@@ -15,9 +15,9 @@
   <a href="PROJECT_STATUS.md">Project status</a>
 </p>
 
-> **Status: in development, no release yet.** The core (settings, exclusive-playback state machine, loudness
-> processing) is done and tested; the in-game plugin is being written in phases (see [ROADMAP.md](ROADMAP.md)).
-> This README describes 0.1.0 as designed; [PROJECT_STATUS.md](PROJECT_STATUS.md) says what works today.
+> **Status: experimental test build (0.1.0-rc.1), not yet validated in game.** Everything below is implemented and
+> unit-tested, but none of it has been confirmed in the game yet; [PROJECT_STATUS.md](PROJECT_STATUS.md) says what has
+> been checked and how.
 >
 > Tropicália FM is an independent fan project. It is not affiliated with, endorsed by or sponsored by Rockstar
 > Games, Take-Two Interactive or Spotify.
@@ -29,21 +29,23 @@ car you're driving. Tropicália FM puts a station on the game's radio wheel and 
 app plays, through the game's own audio engine: the car's speakers, distance, interiors and the game's radio volume
 all apply, exactly like the built-in stations.
 
-## Features (0.1.0, as designed)
+## Features (0.1.0)
 
-- **A station on the radio wheel**, with its own icon, next to the game's stations. The built-in stations are not
-  touched.
+- **A station on the radio wheel**, with a name of your choice (`label`), next to the game's stations. The built-in
+  stations are not touched. It borrows a built-in station's icon for now (a custom icon and the album cover as the
+  icon are on the [roadmap](ROADMAP.md)).
 - **Through the game's audio engine**: vehicles, your home radio, the gym, shops and other radios in the world
   (`world_radios = true`), with the game's spatial effects.
-- **Song, artists and album cover** on the wheel, updated live when the track changes. The song text only replaces
-  the station's own text; other stations always keep theirs.
+- **Song and artist** on the wheel, updated live when the track changes. The song text only replaces the station's
+  own text; other stations always keep theirs.
 - **Exclusive game playback** (experimental): while the game runs, Spotify is heard **only** through the game. Select
   the station and it plays; switch away, pause the game or close it and Spotify pauses; its own volume comes back
   only after Spotify has been *seen* paused. Driven by an explicit, tested state machine.
 - **As loud as the game's stations**: Spotify's level is measured (ITU-R BS.1770) and steered to the game's
-  loudness, with bounded gain, slow ramps and a peak limiter. Local files are measured and normalized too.
+  loudness, with bounded gain, slow ramps and a peak limiter. Local files and streamed songs alike, since it measures
+  what actually plays.
 - **Controller shortcuts**: hold d-pad left (radio wheel) and press B / X for next / previous, Y to pause or resume.
-  Keyboard media keys work too.
+  Xbox-compatible pads and the DualSense. Keyboard media keys work too (that is Windows and Spotify, not the plugin).
 - **Safe by design**: no network access, no telemetry, no accounts, no Spotify credentials, no admin rights.
 
 ## Demonstrations
@@ -82,8 +84,9 @@ radio playing it, and a short clip of exclusive playback (select, switch, pause,
 
 You do not need Rust, Visual Studio or any build tools.
 
-**Uninstall:** delete `tropicalia-fm.asi`, `tropicalia-fm.toml` and the `tropicalia-fm*` / `tropicalia_fm_*` files the
-plugin wrote next to them.
+**Uninstall:** with the game closed, delete `tropicalia-fm.asi`, `tropicalia-fm.toml` and `tropicalia-fm.log`. If a
+`tropicalia-fm-volume.txt` is there, start and close the game once first (it holds Spotify's volume to put back), or
+set Spotify's volume in Windows' volume mixer yourself and delete it.
 
 ## Configuration
 
@@ -94,8 +97,9 @@ default, and the reason is written to `tropicalia-fm.log`.
 | Section | Setting | Default | What it does |
 | --- | --- | --- | --- |
 | `[station]` | `world_radios` | `false` (`true` in the shipped file) | Radios in the world (home, gym, shops) play your music too |
+| | `label` | `"Tropicalia FM"` | The station's name on the wheel (accented letters may not show in the game's font) |
 | `[playback]` | `exclusive` | `false` (`true` in the shipped file) | Exclusive game playback (experimental) |
-| | `pause_on_start` | `true` | Pause a Spotify that is playing when the world loads |
+| | `pause_on_start` | `true` | Without exclusive playback: pause a Spotify that is playing when the game starts |
 | | `manual_play` | `"pause"` | Exclusive mode: Spotify started by hand while the station is off is paused again, or `"release"`d to the desktop |
 | | `leave_grace_ms` | `2000` | How long the station may be silent (scrolling the wheel) before Spotify pauses |
 | | `command_timeout_ms` | `2500` | When a play/pause that did not show up in Spotify is sent again |
@@ -104,8 +108,6 @@ default, and the reason is written to `tropicalia-fm.log`.
 | | `max_boost_db` / `max_cut_db` | `12` / `6` | Limits of the normalizer |
 | | `gain_db` | `0.0` | Extra fixed gain (-12 to +12 dB) |
 | | `prevent_clipping` | `true` | Peak limiter at -1 dBFS |
-| | `normalize_local_files`, `local_files_lufs` | `true`, `-14.0` | Local files measured and turned down |
-| `[interface]` | `album_art` | `false` (`true` in the shipped file) | Album cover as the station icon |
 | `[controls]` | `controller` | `true` | Controller shortcuts |
 
 
@@ -131,7 +133,7 @@ the pause menu, which is still to be confirmed in game. See [docs/architecture.m
 | --- | --- | --- |
 | Next track | Hold d-pad left + **B** (Circle) | Media key *Next track* |
 | Previous track | Hold d-pad left + **X** (Square) | Media key *Previous track* |
-| Pause / resume | Hold d-pad left + **Y** (Triangle), *new, not yet validated* | Media key *Play/Pause* |
+| Pause / resume | Hold d-pad left + **Y** (Triangle) | Media key *Play/Pause* |
 
 Shortcuts only act while the game plays the station, and only while the game window is in front. Custom keyboard
 shortcuts are on the [roadmap](ROADMAP.md).
@@ -140,11 +142,13 @@ shortcuts are on the [roadmap](ROADMAP.md).
 
 - **The station is not on the wheel**: check `tropicalia-fm.log` next to the `.asi`. It names the game build it found;
   on any build other than 1.0.2.1 the plugin changes nothing.
-- **Silence on the station**: is Spotify the desktop app, and running? The log says `spotify=not running` otherwise.
+- **Silence on the station**: is Spotify the desktop app, and running? The log's `playback:` lines show what the
+  plugin sees (`Spotify NotRunning` otherwise), and a `capture:` line says whether Spotify's audio could be captured.
 - **Too quiet / too loud**: keep Spotify's volume slider at 100 % and its *Normalize volume* on (level *Normal*). The
-  normalizer corrects up to `max_boost_db`; the log's `inject:` stats line shows the measured level and the gain.
+  normalizer corrects up to `max_boost_db`; the log's `stats:` line (once a minute) shows the measured level and the gain.
 - **Spotify plays on the desktop after closing the game**: with `exclusive = true` this should not happen; please
-  open an issue with the log. Without it, that is the classic behaviour.
+  open an issue with the log. Without it (`exclusive = false`), Spotify belongs to the desktop whenever the station is not playing it: that is
+  expected.
 - **Antivirus or microphone prompt**: capturing Spotify's audio uses Windows' per-app loopback, which some antivirus
   products report as microphone access. No audio leaves your PC.
 - **Something else**: [open a bug report](../../issues/new?template=bug_report.yml) with `tropicalia-fm.log`
