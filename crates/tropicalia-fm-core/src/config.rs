@@ -19,6 +19,7 @@ pub struct Config {
     pub station: Station,
     pub playback: Playback,
     pub audio: Audio,
+    pub interface: Interface,
     pub controls: Controls,
 }
 
@@ -76,6 +77,12 @@ pub struct Audio {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct Interface {
+    /// The song's album cover as the station's wheel icon.
+    pub album_art: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Controls {
     /// Controller shortcuts for next / previous track.
     pub controller: bool,
@@ -100,6 +107,7 @@ impl Default for Config {
                 max_cut_db: 6.0,
                 prevent_clipping: true,
             },
+            interface: Interface { album_art: false },
             controls: Controls { controller: true },
         }
     }
@@ -143,6 +151,7 @@ const SECTIONS: &[(&str, &[&str])] = &[
     ("station", &["world_radios", "label"]),
     ("playback", &["exclusive", "pause_on_start", "manual_play", "leave_grace_ms", "command_timeout_ms"]),
     ("audio", &["gain_db", "normalize", "target_lufs", "max_boost_db", "max_cut_db", "prevent_clipping"]),
+    ("interface", &["album_art"]),
     ("controls", &["controller"]),
 ];
 
@@ -212,6 +221,7 @@ pub fn load(text: Option<&str>) -> Loaded {
             ("audio", "max_boost_db") => r.num(&at, &v, 0.0, 24.0, &mut c.audio.max_boost_db),
             ("audio", "max_cut_db") => r.num(&at, &v, 0.0, 24.0, &mut c.audio.max_cut_db),
             ("audio", "prevent_clipping") => r.bool(&at, &v, &mut c.audio.prevent_clipping),
+            ("interface", "album_art") => r.bool(&at, &v, &mut c.interface.album_art),
             ("controls", "controller") => r.bool(&at, &v, &mut c.controls.controller),
             _ => unreachable!("every schema key is handled"),
         }

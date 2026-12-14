@@ -42,6 +42,11 @@ max_boost_db = 12.0
 max_cut_db = 6.0
 # Soft peak limiter at the end of the chain: no clipping, whatever the gain. Default: true.
 prevent_clipping = true
+[interface]
+# The song's album cover as the station's icon on the radio wheel (a song without a cover shows the station icon).
+# Default: false.
+album_art = true
+
 [controls]
 # Controller shortcuts while the station plays: hold d-pad left (the radio wheel) and press B for the next song,
 # X for the previous one, Y to pause or resume (Circle, Square, Triangle on a DualSense). Default: true.
