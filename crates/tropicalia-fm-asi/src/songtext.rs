@@ -136,18 +136,18 @@ mod live {
         }
     }
 
-    unsafe extern "system" fn title_key(handle: usize) -> u32 {
-        // SAFETY: the trampoline to the game's own function, same signature.
-        let f: unsafe extern "system" fn(usize) -> u32 =
+    unsafe extern "system" fn title_key(handle: usize, a2: usize, a3: usize, a4: usize) -> u32 {
+        // SAFETY: the trampoline to the game's own function; every argument register is passed on unchanged.
+        let f: unsafe extern "system" fn(usize, usize, usize, usize) -> u32 =
             unsafe { std::mem::transmute(ORIGINAL_TITLE.load(Ordering::Relaxed)) };
-        reply(unsafe { f(handle) }, title_base(), 's')
+        reply(unsafe { f(handle, a2, a3, a4) }, title_base(), 's')
     }
 
-    unsafe extern "system" fn artist_key(handle: usize) -> u32 {
-        // SAFETY: as above.
-        let f: unsafe extern "system" fn(usize) -> u32 =
+    unsafe extern "system" fn artist_key(handle: usize, a2: usize, a3: usize, a4: usize) -> u32 {
+        // SAFETY: the trampoline to the game's own function; every argument register is passed on unchanged.
+        let f: unsafe extern "system" fn(usize, usize, usize, usize) -> u32 =
             unsafe { std::mem::transmute(ORIGINAL_ARTIST.load(Ordering::Relaxed)) };
-        reply(unsafe { f(handle) }, artist_base(), 'a')
+        reply(unsafe { f(handle, a2, a3, a4) }, artist_base(), 'a')
     }
 
     unsafe extern "system" fn lookup(ctx: usize, key: u32, flag: usize, out: usize) -> usize {

@@ -56,12 +56,14 @@ pub fn installed() -> bool {
     STATION.load(Ordering::SeqCst) != 0
 }
 
-/// Slot 0 of the stream player vtable.
-unsafe extern "system" fn generate(player: usize) -> usize {
+/// Slot 0 of the stream player vtable. All four argument registers are passed on unchanged, whatever the game's
+/// function uses besides the stream player (`this`).
+unsafe extern "system" fn generate(player: usize, a2: usize, a3: usize, a4: usize) -> usize {
     let image = IMAGE.load(Ordering::Relaxed);
     // SAFETY: the game's own function at the address the slot held before we replaced it (checked at install).
-    let original: unsafe extern "system" fn(usize) -> usize = unsafe { std::mem::transmute(image + FN_GENERATE) };
-    let produced = unsafe { original(player) };
+    let original: unsafe extern "system" fn(usize, usize, usize, usize) -> usize =
+        unsafe { std::mem::transmute(image + FN_GENERATE) };
+    let produced = unsafe { original(player, a2, a3, a4) };
     CALLS.fetch_add(1, Ordering::Relaxed);
     if produced & 0xff != 0 {
         // a panic must not unwind into the game's mixer
@@ -122,7 +124,7 @@ pub fn install(image: usize, station: usize, mixer_init: Mixer) -> Result<(), St
     IMAGE.store(image, Ordering::SeqCst);
     STATION.store(station, Ordering::SeqCst);
     let slot = image + VT_STREAM_PLAYER;
-    let hook = generate as unsafe extern "system" fn(usize) -> usize as usize;
+    let hook = generate as unsafe extern "system" fn(usize, usize, usize, usize) -> usize as usize;
     crate::patch::swap_pointer(slot, image + FN_GENERATE, hook).map_err(|cur| {
         STATION.store(0, Ordering::SeqCst);
         format!(
