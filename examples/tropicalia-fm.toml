@@ -6,6 +6,9 @@
 # Radios in the world (home, gym, shops, other cars) tuned to the station play your music too.
 # false: only the radio you control (your car, your headphones). Default: false.
 world_radios = true
+# The station's name on the radio wheel (1 to 40 characters). Letters with accents may not show in the game's font.
+# Default: "Tropicalia FM".
+label = "Tropicalia FM"
 
 [playback]
 # EXPERIMENTAL. Exclusive game playback: while the game runs, Spotify is heard only through the game, and the game

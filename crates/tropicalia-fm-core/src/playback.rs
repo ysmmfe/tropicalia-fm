@@ -142,6 +142,11 @@ pub struct Controller {
     leave_grace_ms: u64,
     command_timeout_ms: u64,
     manual_play: ManualPlayPolicy,
+    /// `exclusive = false`: Spotify belongs to the desktop whenever the station does not play it (volume restored
+    /// once it is confirmed paused or was started by hand).
+    exclusive: bool,
+    /// Classic mode with `pause_on_start`: Spotify found playing at the first look is paused once.
+    pause_once: bool,
     /// The last command we sent, so a status change we caused is not taken for the player's.
     expect: Option<Command>,
 }
@@ -152,7 +157,9 @@ impl Controller {
             state: State::Disconnected,
             leave_grace_ms: cfg.leave_grace_ms,
             command_timeout_ms: cfg.command_timeout_ms,
-            manual_play: cfg.manual_play,
+            manual_play: if cfg.exclusive { cfg.manual_play } else { ManualPlayPolicy::Release },
+            exclusive: cfg.exclusive,
+            pause_once: !cfg.exclusive && cfg.pause_on_start,
             expect: None,
         }
     }
@@ -182,8 +189,12 @@ impl Controller {
         if command.is_some() {
             self.expect = command;
         }
+        if o.spotify != Spotify::Unknown && o.spotify != Spotify::NotRunning {
+            self.pause_once = false;
+        }
         let keep_lowered = match self.state {
             State::Released => false,
+            State::Idle | State::Disconnected if !self.exclusive => false,
             State::Finished { confirmed } => !confirmed,
             _ => true,
         };
@@ -361,6 +372,9 @@ impl Controller {
 
     /// Spotify plays although the station does not: started by hand (or still playing from before the game).
     fn manual(&mut self, now: u64) -> (State, Option<Command>) {
+        if self.pause_once {
+            return (State::Pausing { since_ms: now, attempts: 1 }, Some(Command::Pause));
+        }
         match self.manual_play {
             ManualPlayPolicy::Pause => (State::Pausing { since_ms: now, attempts: 1 }, Some(Command::Pause)),
             ManualPlayPolicy::Release => (State::Released, None),
@@ -456,6 +470,52 @@ mod tests {
         fn state(&self) -> &'static str {
             self.c.state().name()
         }
+    }
+
+    fn classic(pause_on_start: bool) -> Sim {
+        let mut s = Sim::new(ManualPlayPolicy::Pause);
+        let mut p = Config::default().playback;
+        p.exclusive = false;
+        p.pause_on_start = pause_on_start;
+        s.c = Controller::new(&p);
+        s
+    }
+
+    #[test]
+    fn classic_mode_gives_spotify_back_to_the_desktop_after_a_confirmed_pause() {
+        let mut s = classic(true);
+        assert!(!s.run(500).keep_lowered, "nothing playing for the game: volume untouched");
+        s.station = true;
+        let out = s.run(1000);
+        assert!(out.feed && out.keep_lowered);
+        s.station = false;
+        s.run(1000);
+        assert!(s.run(2000).keep_lowered || s.spotify == Spotify::Paused);
+        assert_eq!(s.state(), "Idle");
+        assert!(!s.run(250).keep_lowered);
+        // started by hand: it belongs to the desktop
+        s.spotify = Spotify::Playing;
+        let out = s.run(500);
+        assert_eq!(s.state(), "Released");
+        assert!(!out.keep_lowered);
+        assert_eq!(s.sent, vec![Command::Play, Command::Pause]);
+        assert_eq!(s.audible_ms, 500, "only the music the player started by hand");
+    }
+
+    #[test]
+    fn classic_mode_pauses_once_at_start_when_asked() {
+        let mut s = classic(true);
+        s.spotify = Spotify::Playing;
+        s.run(1000);
+        assert_eq!(s.spotify, Spotify::Paused);
+        s.spotify = Spotify::Playing;
+        s.run(500);
+        assert_eq!(s.state(), "Released", "only the first look pauses");
+        let mut s = classic(false);
+        s.spotify = Spotify::Playing;
+        s.run(1000);
+        assert_eq!(s.spotify, Spotify::Playing);
+        assert!(s.sent.is_empty());
     }
 
     #[test]

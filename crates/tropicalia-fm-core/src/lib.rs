@@ -7,4 +7,6 @@
 
 pub mod config;
 pub mod dsp;
+pub mod hash;
 pub mod playback;
+pub mod route;

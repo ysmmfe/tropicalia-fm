@@ -28,7 +28,14 @@ pub struct Station {
     /// Radios in the world (home, gym, shops, other cars) tuned to the station play the music too, not only the
     /// player's own radio.
     pub world_radios: bool,
+    /// The station's name on the radio wheel.
+    pub label: String,
 }
+
+/// The wheel label's default. Plain ASCII: the game's font may not have every accented letter.
+pub const DEFAULT_LABEL: &str = "Tropicalia FM";
+/// Longest label accepted, in bytes.
+pub const MAX_LABEL_BYTES: usize = 40;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Playback {
@@ -87,7 +94,7 @@ pub struct Controls {
 impl Default for Config {
     fn default() -> Self {
         Config {
-            station: Station { world_radios: false },
+            station: Station { world_radios: false, label: DEFAULT_LABEL.to_string() },
             playback: Playback {
                 exclusive: false,
                 pause_on_start: true,
@@ -146,7 +153,7 @@ pub struct Loaded {
 }
 
 const SECTIONS: &[(&str, &[&str])] = &[
-    ("station", &["world_radios"]),
+    ("station", &["world_radios", "label"]),
     ("playback", &["exclusive", "pause_on_start", "manual_play", "leave_grace_ms", "command_timeout_ms"]),
     (
         "audio",
@@ -207,6 +214,15 @@ pub fn load(text: Option<&str>) -> Loaded {
         let at = format!("{section}.{name}");
         match (section.as_str(), name.as_str()) {
             ("station", "world_radios") => r.bool(&at, &v, &mut c.station.world_radios),
+            ("station", "label") => match v.as_str().map(str::trim) {
+                Some(t) if !t.is_empty() && t.len() <= MAX_LABEL_BYTES && !t.chars().any(char::is_control) => {
+                    if !t.is_ascii() {
+                        r.note(format!("station.label {t:?} has non-ASCII letters; the game's font may not show them"));
+                    }
+                    c.station.label = t.to_string();
+                }
+                _ => r.bad(&at, &v, &format!("a name of 1 to {MAX_LABEL_BYTES} bytes")),
+            },
             ("playback", "exclusive") => r.bool(&at, &v, &mut c.playback.exclusive),
             ("playback", "pause_on_start") => r.bool(&at, &v, &mut c.playback.pause_on_start),
             ("playback", "manual_play") => match v.as_str() {
@@ -321,6 +337,7 @@ mod tests {
             prevent_clipping = false
         "#);
         assert!(c.station.world_radios);
+        assert_eq!(c.station.label, DEFAULT_LABEL);
         assert!(c.playback.exclusive);
         assert_eq!(c.playback.manual_play, ManualPlayPolicy::Release);
         assert_eq!(c.playback.leave_grace_ms, 1500);
@@ -362,5 +379,17 @@ mod tests {
         assert!(msgs.iter().any(|m| m.contains("[playbak]")));
         assert!(msgs.iter().any(|m| m.contains("`gain`")));
         assert!(msgs.iter().any(|m| m.contains("`world_radios`")), "settings belong in their section");
+    }
+
+    #[test]
+    fn station_label_is_trimmed_and_checked() {
+        let l = load(Some("[station]\nlabel = \"  Rádio da Yas \"\n"));
+        assert_eq!(l.config.station.label, "Rádio da Yas");
+        assert!(l.diagnostics.iter().any(|d| d.severity == Severity::Note));
+        for bad in ["\"\"", "\"   \"", "3", "\"a\\nb\"", &format!("\"{}\"", "x".repeat(41))] {
+            let l = load(Some(&format!("[station]\nlabel = {bad}\n")));
+            assert_eq!(l.config.station.label, DEFAULT_LABEL, "{bad}");
+            assert!(l.diagnostics.iter().any(|d| d.severity == Severity::Warning), "{bad}");
+        }
     }
 }
