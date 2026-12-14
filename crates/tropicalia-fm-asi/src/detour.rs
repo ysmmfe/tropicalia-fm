@@ -15,7 +15,7 @@ use std::sync::Mutex;
 static NEAR: Mutex<Option<(usize, usize)>> = Mutex::new(None);
 
 /// One executable page within reach of the image (searched upward from its start for a free region).
-fn near_page(image: usize) -> Option<usize> {
+pub(crate) fn near_page(image: usize) -> Option<usize> {
     use windows_sys::Win32::System::Memory::{
         VirtualAlloc, VirtualQuery, MEMORY_BASIC_INFORMATION, MEM_COMMIT, MEM_FREE, MEM_RESERVE, PAGE_EXECUTE_READWRITE,
     };

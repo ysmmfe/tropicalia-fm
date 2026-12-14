@@ -19,6 +19,10 @@ use windows::Win32::System::Variant::VT_BLOB;
 const PEAK_LIMIT: f32 = 2.0;
 const GATE_HOLD_MS: u64 = 300;
 
+/// How often the beat is estimated, and how sure the estimate must be to be used.
+const BEAT_EVERY: Duration = Duration::from_secs(1);
+const MIN_BEAT_CONFIDENCE: f32 = 0.1;
+
 static GAIN: AtomicU32 = AtomicU32::new(0x3f80_0000); // 1.0
 static HOLD_UNTIL_MS: AtomicU64 = AtomicU64::new(0);
 static RUNNING: AtomicBool = AtomicBool::new(false);
@@ -180,6 +184,9 @@ fn run(pid: u32) -> Result<(), String> {
     let ring = crate::route::ring();
     let mut checked = Instant::now();
     let mut frames_buf: Vec<(f32, f32)> = Vec::with_capacity(4096);
+    // the beat of what is captured, for the dancers (`dance`)
+    let mut tempo = tropicalia_fm_core::tempo::Tracker::new(48_000.0);
+    let mut last_beat = Instant::now();
     loop {
         // SAFETY: waiting on our own event.
         unsafe { WaitForSingleObject(event.0, 200) };
@@ -224,6 +231,16 @@ fn run(pid: u32) -> Result<(), String> {
                 continue;
             }
             ring.push(frames_buf.iter().copied());
+            for &(l, r) in &frames_buf {
+                tempo.push(l, r);
+            }
+        }
+        if last_beat.elapsed() >= BEAT_EVERY {
+            last_beat = Instant::now();
+            if let Some(b) = tempo.estimate().filter(|b| b.confidence > MIN_BEAT_CONFIDENCE) {
+                // `ago_s` counts back from the end of what was captured, which is now
+                crate::dance::set_beat(b.bpm, crate::route::now_ms() as f64 - b.ago_s as f64 * 1000.0);
+            }
         }
     }
 }
