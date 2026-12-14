@@ -24,6 +24,7 @@ macro_rules! wait {
         }
     }};
 }
+pub(crate) use wait;
 
 /// The current track, as Spotify publishes it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -105,5 +106,25 @@ impl Media {
             artist: p.Artist().map(|t| t.to_string()).unwrap_or_default(),
             album: p.AlbumTitle().map(|t| t.to_string()).unwrap_or_default(),
         })
+    }
+
+    /// The album cover Spotify gave Windows for the current track, as encoded bytes (JPEG or PNG).
+    pub fn cover(&mut self) -> Option<Vec<u8>> {
+        use windows::Storage::Streams::{DataReader, InputStreamOptions};
+        let s = self.session()?;
+        let p = wait!(s.TryGetMediaPropertiesAsync().ok()?, Duration::from_millis(800))?;
+        let thumb = p.Thumbnail().ok()?;
+        let stream = wait!(thumb.OpenReadAsync().ok()?, Duration::from_millis(800))?;
+        let size = stream.Size().ok()?;
+        if size == 0 || size > 16 << 20 {
+            return None;
+        }
+        let reader = DataReader::CreateDataReader(&stream.GetInputStreamAt(0).ok()?).ok()?;
+        reader.SetInputStreamOptions(InputStreamOptions::ReadAhead).ok()?;
+        let n = wait!(reader.LoadAsync(size as u32).ok()?, Duration::from_millis(800))?;
+        let mut bytes = vec![0u8; n as usize];
+        reader.ReadBytes(&mut bytes).ok()?;
+        let _ = reader.DetachStream();
+        Some(bytes)
     }
 }

@@ -101,3 +101,64 @@ pub const SP_SLOTS: usize = 0x08;
 pub const SP_SOUND_ID: usize = 0x34;
 pub const SP_CHANNELS: usize = 0x78;
 pub const SP_HEADROOM: usize = 0xec;
+
+// ---- the wheel icon (textures) ----
+
+/// The game's per-thread static TLS block: its init function and the slot index (u32). Game code called from our
+/// threads needs the block, as on the game's own threads.
+pub const FN_TLS_INIT: usize = 0x55d_b994;
+pub const TLS_INDEX: usize = 0x6e0_8b2c;
+/// `(out[64 bytes], texture description, bind flags, 1)`: the D3D description the game derives; word 11 is the
+/// memory layout (0x100 = linear rows).
+pub const FN_D3D_DESC: usize = 0xc4_b010;
+/// `(owner key, description, 1, 2, placement, bind flags, 0, clear, 0, 0) -> texture`: creates a texture over memory
+/// given in `placement` (+0x10 address, +0x18 size).
+pub const FN_CREATE_TEXTURE: usize = 0x520_4e60;
+/// Pointer to the texture slot table (16-byte entries, +0 = texture).
+pub const TEXTURE_SLOTS: usize = 0x9c3_e108;
+/// `(64-bit asset key) -> registry entry`; the entry's u64 value holds the slot index in its high 16 bits.
+pub const FN_ASSET_LOOKUP: usize = 0x4f6_6960;
+/// Icon key of the donor station's wheel icon (never shown otherwise): its slot gets our texture.
+pub const DONOR_ICON_KEY: u64 = 0x718d_c4e9_1203_7335;
+/// Texture -> view (+0x28); view -> descriptor record (+0x18), what the wheel draws.
+pub const TEX_VIEW: usize = 0x28;
+pub const VIEW_RECORD: usize = 0x18;
+/// Texture description: 256x256 R8G8B8A8_UNORM, no swizzle (linear rows).
+pub const ICON_DESC: [u8; 16] =
+    [0x00, 0x01, 0x00, 0x01, 0x01, 0x00, 0x01, 0x1c, 0x00, 0x00, 0x01, 0x00, 0x40, 0x00, 0x00, 0x00];
+/// Bind flags: shader resource.
+pub const ICON_BIND: u64 = 8;
+pub const ICON_SIDE: usize = 256;
+pub const ICON_BYTES: usize = ICON_SIDE * ICON_SIDE * 4;
+
+// ---- in-car dancing ----
+
+/// `(global, query) -> stream`: the radio stream a ped hears (its station for the ped's query, then the station's
+/// current stream). The dance code asks it at `DANCE_SITES`.
+pub const FN_PED_STREAM: usize = 0x177_5ab0;
+pub const FN_STATION_FOR: usize = 0x510_3010;
+/// `(station) -> its current stream`; called directly at `DANCE_DIRECT_SITES`.
+pub const FN_STATION_STREAM: usize = 0x510_3000;
+/// `call FN_PED_STREAM` sites of the dance logic (loop, level, animation choice, "danceable?" checks, beat readers).
+pub const DANCE_SITES: [usize; 10] = [
+    0x177_5609, 0x177_5912, 0x433_0683, 0x20c_4bdc, 0x20c_4d0c, 0x245_db60, 0x433_081e, 0x433_1a6b, 0x434_2ebf,
+    0x43e_2d25,
+];
+/// `call FN_STATION_STREAM` sites in the dance precondition and the "why not dancing" check.
+pub const DANCE_DIRECT_SITES: [usize; 2] = [0xfb_bb52, 0x8d_c1dd];
+/// Fields of a stream the dance code reads: vtable (+0x88 = playback time in seconds, f64), state (+0x54, 5 =
+/// playing), owner station (+0x78), sections (count +0xac, list +0xb0 of {start ms, end ms, type}; type 3 = dance
+/// hard), track-id markers (+0xbc count, +0xc0 list), beat grid (+0xc8/+0xcc counts, +0xd0 list), metadata (+0x2f0;
+/// +0x18 bit 0 = danceable), tempo (+0x360 f32 BPM), beat offset (+0x364 f32 s), beats per bar (+0x36c).
+pub const DS_STATE: usize = 0x54;
+pub const DS_OWNER: usize = 0x78;
+pub const DS_SECTION_COUNT: usize = 0xac;
+pub const DS_SECTIONS: usize = 0xb0;
+pub const DS_MARKERS: usize = 0xc0;
+pub const DS_GRID_COUNTS: usize = 0xc8;
+pub const DS_GRID: usize = 0xd0;
+pub const DS_META: usize = 0x2f0;
+pub const DS_BPM: usize = 0x360;
+pub const DS_BEAT_OFFSET: usize = 0x364;
+pub const DS_BEATS_PER_BAR: usize = 0x36c;
+pub const DS_TIME_SLOT: usize = 0x88 / 8;
