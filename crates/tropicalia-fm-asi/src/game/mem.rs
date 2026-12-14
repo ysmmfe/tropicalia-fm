@@ -32,8 +32,82 @@ pub fn read<const N: usize>(_addr: usize) -> Option<[u8; N]> {
     None
 }
 
+pub fn read_u16(addr: usize) -> Option<u16> {
+    read::<2>(addr).map(u16::from_le_bytes)
+}
+
 pub fn read_u32(addr: usize) -> Option<u32> {
     read::<4>(addr).map(u32::from_le_bytes)
+}
+
+pub fn read_ptr(addr: usize) -> Option<usize> {
+    read::<8>(addr).map(u64::from_le_bytes).map(|v| v as usize)
+}
+
+/// A checked pointer read that also refuses null and the low 64 KB (never a valid object).
+pub fn follow(addr: usize) -> Option<usize> {
+    read_ptr(addr).filter(|&p| p > 0xffff)
+}
+
+/// Unchecked read, for the audio hook's hot path.
+///
+/// # Safety
+/// `addr` must be readable for `size_of::<T>()` bytes (an address the game itself just handed us).
+#[inline]
+pub unsafe fn peek<T: Copy>(addr: usize) -> T {
+    // SAFETY: the caller guarantees `addr` is readable; unaligned reads are fine on x86-64.
+    unsafe { std::ptr::read_unaligned(addr as *const T) }
+}
+
+/// Unchecked write into game data (heap objects that are writable by nature).
+///
+/// # Safety
+/// `addr` must be writable for `size_of::<T>()` bytes and the game must tolerate the value.
+#[inline]
+pub unsafe fn poke<T: Copy>(addr: usize, value: T) {
+    // SAFETY: as documented, the caller guarantees `addr` is writable.
+    unsafe { std::ptr::write_unaligned(addr as *mut T, value) }
+}
+
+/// Copy `buf.len()` bytes from `addr` without faulting: memory freed or unmapped meanwhile gives a short count (the
+/// game is still loading and freeing memory while the plugin scans it). Returns the bytes copied.
+#[cfg(windows)]
+pub fn copy_out(addr: usize, buf: &mut [u8]) -> usize {
+    use windows_sys::Win32::System::Diagnostics::Debug::ReadProcessMemory;
+    use windows_sys::Win32::System::Threading::GetCurrentProcess;
+    let mut got = 0usize;
+    // SAFETY: ReadProcessMemory on our own process validates the source range itself and writes at most
+    // `buf.len()` bytes into `buf`.
+    unsafe { ReadProcessMemory(GetCurrentProcess(), addr as _, buf.as_mut_ptr() as _, buf.len(), &mut got) };
+    got
+}
+
+/// Committed, readable, private regions of the process (base, size), for scans.
+#[cfg(windows)]
+pub fn private_regions(max_region: usize) -> Vec<(usize, usize)> {
+    use windows_sys::Win32::System::Memory::{
+        VirtualQuery, MEMORY_BASIC_INFORMATION, MEM_COMMIT, MEM_PRIVATE, PAGE_GUARD, PAGE_NOACCESS,
+    };
+    let mut out = Vec::new();
+    let mut at = 0x10000usize;
+    while at < 0x7fff_ffff_0000 {
+        // SAFETY: VirtualQuery only fills the struct.
+        let mut mbi: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
+        if unsafe { VirtualQuery(at as _, &mut mbi, std::mem::size_of::<MEMORY_BASIC_INFORMATION>()) } == 0 {
+            break;
+        }
+        let (base, size) = (mbi.BaseAddress as usize, mbi.RegionSize);
+        if mbi.State == MEM_COMMIT
+            && mbi.Type == MEM_PRIVATE
+            && mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD) == 0
+            && mbi.Protect != 0
+            && size <= max_region
+        {
+            out.push((base, size));
+        }
+        at = base + size.max(0x1000);
+    }
+    out
 }
 
 /// The PE header's TimeDateStamp of the image at `base`.

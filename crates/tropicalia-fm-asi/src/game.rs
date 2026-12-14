@@ -5,7 +5,9 @@
 //! once the hooks exist, by the exact bytes at the addresses they patch (`fingerprints`), so a runtime that rewrites
 //! the header still works and any other build is left alone.
 
+pub mod addr;
 pub mod mem;
+pub mod radio;
 
 use std::fmt;
 
@@ -40,6 +42,15 @@ pub fn candidates(modules: &[crate::win::Module]) -> Vec<&crate::win::Module> {
     c
 }
 
+/// The build's code where the plugin hooks it: the stream player's vtable slot holds the game's frame generator
+/// (or already our hook, which only this plugin installs). Identifies the build when a runtime rewrote the header.
+fn code_matches(base: usize, size: usize) -> bool {
+    if addr::VT_STREAM_PLAYER + 8 > size {
+        return false;
+    }
+    mem::read_ptr(base + addr::VT_STREAM_PLAYER) == Some(base + addr::FN_GENERATE)
+}
+
 /// The supported game image, or why there is none.
 pub fn locate() -> Result<Image, String> {
     let modules = crate::win::modules();
@@ -50,7 +61,7 @@ pub fn locate() -> Result<Image, String> {
     let mut seen = Vec::new();
     for m in found {
         let img = Image { name: m.name.clone(), base: m.base, size: m.size, timestamp: mem::pe_timestamp(m.base) };
-        if img.timestamp == Some(BUILD_TIMESTAMP) {
+        if img.timestamp == Some(BUILD_TIMESTAMP) || code_matches(m.base, m.size) {
             return Ok(img);
         }
         seen.push(img.to_string());

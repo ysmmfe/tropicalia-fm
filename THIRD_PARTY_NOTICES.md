@@ -11,11 +11,11 @@ Fetched from crates.io at the exact versions in `Cargo.lock`. Generated from `ca
 
 | Crate(s) | License |
 | --- | --- |
-| `windows-sys` and the `windows-*` / `windows_*` support crates (Microsoft) | MIT OR Apache-2.0 |
+| `windows`, `windows-sys`, `windows-core`, `windows-future` and the other `windows-*` / `windows_*` support crates (Microsoft) | MIT OR Apache-2.0 |
 | `toml`, `toml_edit`, `toml_datetime`, `toml_write`, `serde`, `serde_core`, `serde_spanned`, `hashbrown`, `indexmap`, `equivalent` | MIT OR Apache-2.0 |
 | `winnow` | MIT |
 | `memchr` | Unlicense OR MIT |
-| `serde_derive`, `proc-macro2`, `quote`, `syn` (build time only) | MIT OR Apache-2.0 |
+| `serde_derive`, `windows-implement`, `windows-interface`, `proc-macro2`, `quote`, `syn` (build time only) | MIT OR Apache-2.0 |
 | `unicode-ident` (build time only) | (MIT OR Apache-2.0) AND Unicode-3.0 |
 
 This table is regenerated whenever dependencies change (`cargo metadata --filter-platform x86_64-pc-windows-msvc`).

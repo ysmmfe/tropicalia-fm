@@ -10,7 +10,26 @@
 pub mod game;
 pub mod logging;
 pub mod settings;
+pub mod station;
+pub mod volume;
 pub mod win;
+
+#[cfg(windows)]
+mod capture;
+pub mod controls;
+#[cfg(windows)]
+mod detour;
+#[cfg(windows)]
+mod director;
+#[cfg(windows)]
+mod extras;
+#[cfg(windows)]
+mod media;
+#[cfg(windows)]
+mod patch;
+#[cfg(windows)]
+mod route;
+pub mod songtext;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -25,9 +44,41 @@ fn start() {
         "settings: exclusive={} world_radios={} normalize={} target={} LUFS",
         cfg.playback.exclusive, cfg.station.world_radios, cfg.audio.normalize, cfg.audio.target_lufs
     ));
-    match game::locate() {
-        Ok(image) => logging::info(&format!("game: {image}")),
-        Err(why) => logging::info(&format!("game: not patching anything: {why}")),
+    // the runtime maps the game image some time after the loader runs us: wait for it
+    let t0 = std::time::Instant::now();
+    let mut last = String::new();
+    let image = loop {
+        match game::locate() {
+            Ok(image) => break image,
+            Err(why) => {
+                if why != last {
+                    logging::info(&format!("game: {why}"));
+                    last = why;
+                }
+                if t0.elapsed().as_secs() > 600 {
+                    logging::warn("game: no supported game image after 10 minutes; nothing is patched");
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_secs(1));
+            }
+        }
+    };
+    logging::info(&format!("game: {image}"));
+    #[cfg(windows)]
+    director::run(image.base);
+}
+
+/// Exit guard entry, run by `rundll32 <plugin>,tropicalia_guard <game pid>` in a helper process (see `volume`).
+#[cfg(windows)]
+#[no_mangle]
+pub extern "system" fn tropicalia_guard(_hwnd: usize, _instance: usize, cmd_line: *const u8, _show: i32) {
+    if cmd_line.is_null() {
+        return;
+    }
+    // SAFETY: rundll32 passes a NUL-terminated ANSI command line.
+    let args = unsafe { std::ffi::CStr::from_ptr(cmd_line as *const std::ffi::c_char) };
+    if let Some(pid) = args.to_str().ok().and_then(|a| a.trim().parse::<u32>().ok()) {
+        volume::guard_main(pid);
     }
 }
 

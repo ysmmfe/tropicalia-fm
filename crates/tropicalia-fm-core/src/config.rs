@@ -19,7 +19,6 @@ pub struct Config {
     pub station: Station,
     pub playback: Playback,
     pub audio: Audio,
-    pub interface: Interface,
     pub controls: Controls,
 }
 
@@ -74,15 +73,6 @@ pub struct Audio {
     pub max_cut_db: f32,
     /// Soft peak limiter at the end of the chain.
     pub prevent_clipping: bool,
-    /// Local files (not normalized by Spotify) are measured and turned down to `local_files_lufs`.
-    pub normalize_local_files: bool,
-    pub local_files_lufs: f32,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Interface {
-    /// The song's album cover as the station's wheel icon.
-    pub album_art: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -109,10 +99,7 @@ impl Default for Config {
                 max_boost_db: 12.0,
                 max_cut_db: 6.0,
                 prevent_clipping: true,
-                normalize_local_files: true,
-                local_files_lufs: -14.0,
             },
-            interface: Interface { album_art: false },
             controls: Controls { controller: true },
         }
     }
@@ -155,20 +142,7 @@ pub struct Loaded {
 const SECTIONS: &[(&str, &[&str])] = &[
     ("station", &["world_radios", "label"]),
     ("playback", &["exclusive", "pause_on_start", "manual_play", "leave_grace_ms", "command_timeout_ms"]),
-    (
-        "audio",
-        &[
-            "gain_db",
-            "normalize",
-            "target_lufs",
-            "max_boost_db",
-            "max_cut_db",
-            "prevent_clipping",
-            "normalize_local_files",
-            "local_files_lufs",
-        ],
-    ),
-    ("interface", &["album_art"]),
+    ("audio", &["gain_db", "normalize", "target_lufs", "max_boost_db", "max_cut_db", "prevent_clipping"]),
     ("controls", &["controller"]),
 ];
 
@@ -238,9 +212,6 @@ pub fn load(text: Option<&str>) -> Loaded {
             ("audio", "max_boost_db") => r.num(&at, &v, 0.0, 24.0, &mut c.audio.max_boost_db),
             ("audio", "max_cut_db") => r.num(&at, &v, 0.0, 24.0, &mut c.audio.max_cut_db),
             ("audio", "prevent_clipping") => r.bool(&at, &v, &mut c.audio.prevent_clipping),
-            ("audio", "normalize_local_files") => r.bool(&at, &v, &mut c.audio.normalize_local_files),
-            ("audio", "local_files_lufs") => r.num(&at, &v, -30.0, -5.0, &mut c.audio.local_files_lufs),
-            ("interface", "album_art") => r.bool(&at, &v, &mut c.interface.album_art),
             ("controls", "controller") => r.bool(&at, &v, &mut c.controls.controller),
             _ => unreachable!("every schema key is handled"),
         }
