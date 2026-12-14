@@ -17,7 +17,7 @@ Result codes: **P** pass, **F** fail (describe), **N/A**, **–** not run.
 
 | ID | Critical | Scenario | Steps | Expected |
 | --- | --- | --- | --- | --- |
-| S-01 | yes | Station on the wheel | Load the world, open the radio wheel | Station present with its label ("Tropicalia FM"), using a native station's icon; native stations unchanged |
+| S-01 | yes | Station on the wheel | Load the world, open the radio wheel | Station present with its label ("Tropicalia FM") and its own icon (sunset over the sea); native stations unchanged |
 | S-02 | yes | Vehicle radio | Get in a car, select the station | Music from Spotify through the car's speakers; desktop silent |
 | S-03 | yes | Home radio | Turn on the home radio, tune to the station | Music plays from the radio, with distance/room effect |
 | S-04 | yes | Gym radio | Same at the gym | As S-03 |
@@ -25,6 +25,11 @@ Result codes: **P** pass, **F** fail (describe), **N/A**, **–** not run.
 | S-06 | yes | Spatial effects | Walk away from a world radio; enter/leave a car with the door open | Volume and filtering follow the game like a native station |
 | M-01 | yes | Title and artist | Look at the wheel while a song plays | Correct title and artist |
 | M-02 | yes | Track change | Skip to the next song in Spotify | Wheel updates within ~1 s |
+| M-04 | yes | Every artist | Play a song with two or more artists | All of them on the wheel ("A, B & C") within ~2 s |
+| M-05 | yes | Album cover | `album_art = true`; play songs from two albums | The wheel icon becomes each album's cover within ~6 s |
+| M-06 | no | No cover | A local file without a picture | The station icon comes back |
+| M-07 | no | Load a save | Load a save with a cover showing, open the wheel | Icon or cover shown again; no crash |
+| D-01 | yes | Dancing to the beat | On foot next to a radio on our station, a dancer nearby (club, party) | Dancers move with the music's beat; log `dance streams` > 0 |
 | M-03 | yes | Other stations untouched | Tune to two native stations, on foot and in a car | Their own song names, never Spotify's |
 | A-01 | yes | Loudness vs native stations | Alternate between a native station and ours for a few songs | Similar perceived loudness; log `stats:` line shows input LUFS and normalizer gain |
 | A-02 | yes | Quiet Spotify | Spotify slider at 60 % | Normalizer raises it (log); still close to native loudness |

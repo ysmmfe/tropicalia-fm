@@ -15,7 +15,7 @@
   <a href="PROJECT_STATUS.md">Status do projeto</a>
 </p>
 
-> **Status: build de teste experimental (0.1.0-rc.1), ainda não validada no jogo.** Tudo abaixo está implementado e
+> **Status: build de teste experimental (0.1.0-rc.2), ainda não validada no jogo.** Tudo abaixo está implementado e
 > coberto por testes unitários, mas nada foi confirmado dentro do jogo ainda; o [PROJECT_STATUS.md](PROJECT_STATUS.md)
 > diz o que foi verificado e como.
 >
@@ -32,12 +32,15 @@ funcionam como nas estações nativas.
 ## Funcionalidades (0.1.0)
 
 - **Uma estação na roda de rádio**, com o nome que você escolher (`label`), ao lado das estações do jogo. As
-  estações nativas não são alteradas. Por enquanto ela usa o ícone de uma estação do jogo (ícone próprio e capa do
-  álbum como ícone estão no [roadmap](ROADMAP.md)).
+  estações nativas não são alteradas. Ela tem **ícone próprio** na roda e, com `album_art = true`, o ícone vira **a
+  capa do álbum** da música que está tocando.
 - **Pelo motor de áudio do jogo**: veículos, o rádio da casa, academia, lojas e outros rádios do mundo
   (`world_radios = true`), com os efeitos espaciais do jogo.
-- **Música e artista** na roda, atualizados ao trocar de faixa. O texto da música só substitui o da nossa estação;
-  as outras sempre mantêm o delas.
+- **Música e todos os artistas** na roda ("Ana, Bia & Carla"), atualizados ao trocar de faixa. O Windows só informa
+  o primeiro artista; os outros são lidos da barra "tocando agora" da janela do Spotify. O texto da música só
+  substitui o da nossa estação; as outras sempre mantêm o delas.
+- **O pessoal dança na batida**: personagens a pé que dançam com o rádio seguem o ritmo da música que está tocando,
+  medido do áudio do Spotify.
 - **Reprodução exclusiva pelo jogo** (experimental): com o jogo aberto, o Spotify só é ouvido pelo jogo. Selecione a
   estação e ela toca; troque de estação, pause ou feche o jogo e o Spotify pausa; o volume do Spotify só volta depois
   de ele ser *visto* pausado. Controlado por uma máquina de estados explícita e testada.
@@ -109,6 +112,7 @@ valor usa o padrão e o motivo vai para o `tropicalia-fm.log`.
 | | `max_boost_db` / `max_cut_db` | `12` / `6` | Limites do normalizador |
 | | `gain_db` | `0.0` | Ganho fixo extra (-12 a +12 dB) |
 | | `prevent_clipping` | `true` | Limitador de pico em -1 dBFS |
+| `[interface]` | `album_art` | `false` (`true` no arquivo distribuído) | A capa do álbum como ícone da estação na roda |
 | `[controls]` | `controller` | `true` | Atalhos do controle |
 
 

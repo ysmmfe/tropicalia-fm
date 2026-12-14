@@ -4,7 +4,7 @@ Last updated: 2026-12-14.
 
 ## Summary
 
-Tropicália FM 0.1.0-rc.1 is an experimental test build of a plugin written from scratch. Every feature of 0.1.0 is
+Tropicália FM 0.1.0-rc.2 is an experimental test build of a plugin written from scratch. Every feature of 0.1.0 is
 implemented and covered by unit tests and the Windows CI build, but **nothing has been validated in game yet**: the
 in-game run of `docs/testing/manual-test-matrix.md` on the reference setup is the next step.
 
@@ -20,16 +20,18 @@ in-game run of `docs/testing/manual-test-matrix.md` on the reference setup is th
 | Exclusive and classic playback | yes | state-machine simulations and fuzz test | not validated |
 | Volume file and exit guard | yes | file format tests | not validated |
 | Song title and artist on our station only | yes | key scheme and decision tests | not validated |
+| Every artist of the song (Spotify's now-playing bar) | yes | link-matching tests | not validated |
 | Controller shortcuts (Xbox, DualSense) | yes | combo and report-parsing tests | not validated |
-| Custom station icon, album cover | no | | |
+| Station icon on the wheel, album cover as the icon | yes | crop and fingerprint tests; Windows decode test | not validated |
+| Dancing to the beat | yes | beat tracker tests (tempo and phase), beat offset test | not validated |
 
 "Validated" in this project means tested by a person in the game on the reference setup (Windows 11, game build
 1.0.2.1, VODKA loader, Spotify Desktop). Unit tests and simulations are reported as such.
 
 ## Test results (CI, Windows x64 MSVC)
 
-- Core: 50 tests pass (Linux and Windows).
-- Plugin: 15 tests pass on Windows.
+- Core: 53 tests pass (Linux and Windows).
+- Plugin: 18 tests pass on Linux; the Windows run adds the decode and memory tests (CI).
 - fmt and clippy with `-D warnings` clean on the whole workspace.
 
 ## Decisions
@@ -46,12 +48,16 @@ in-game run of `docs/testing/manual-test-matrix.md` on the reference setup is th
   second could be heard on the desktop before it is lowered.
 - If Spotify is closed while it is lowered and the exit guard gives up (15 minutes), Spotify stays quiet until the
   next game start puts it back.
+- The icon and covers call the game's texture creation from our own thread; a crash at the wheel would point there
+  (turn `album_art` off to tell the icon apart from the covers).
+- Reading every artist turns on accessibility in Spotify's window (a little CPU there); if Spotify changes its
+  layout, the wheel falls back to the first artist.
 - Addresses are specific to build 1.0.2.1; another build is refused, not supported.
 - Workflow files can only be changed by the repository owner (the automation token has no `workflow` scope).
 
 ## Next tasks
 
-1. In-game run of the critical rows of the manual test matrix on 0.1.0-rc.1.
+1. In-game run of the critical rows of the manual test matrix on 0.1.0-rc.2.
 2. Fix what it finds; tune the normalizer from real logs.
 3. Stable 0.1.0 once every critical row passes.
-4. Then: custom station icon and album cover, keyboard shortcuts (ROADMAP.md).
+4. Then: keyboard shortcuts (ROADMAP.md).

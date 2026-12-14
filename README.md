@@ -15,7 +15,7 @@
   <a href="PROJECT_STATUS.md">Project status</a>
 </p>
 
-> **Status: experimental test build (0.1.0-rc.1), not yet validated in game.** Everything below is implemented and
+> **Status: experimental test build (0.1.0-rc.2), not yet validated in game.** Everything below is implemented and
 > unit-tested, but none of it has been confirmed in the game yet; [PROJECT_STATUS.md](PROJECT_STATUS.md) says what has
 > been checked and how.
 >
@@ -32,12 +32,15 @@ all apply, exactly like the built-in stations.
 ## Features (0.1.0)
 
 - **A station on the radio wheel**, with a name of your choice (`label`), next to the game's stations. The built-in
-  stations are not touched. It borrows a built-in station's icon for now (a custom icon and the album cover as the
-  icon are on the [roadmap](ROADMAP.md)).
+  stations are not touched. It has **its own icon** on the wheel, and with `album_art = true` the icon becomes **the
+  album cover** of the song playing.
 - **Through the game's audio engine**: vehicles, your home radio, the gym, shops and other radios in the world
   (`world_radios = true`), with the game's spatial effects.
-- **Song and artist** on the wheel, updated live when the track changes. The song text only replaces the station's
-  own text; other stations always keep theirs.
+- **Song and every artist** on the wheel ("Ana, Bia & Carla"), updated live when the track changes. Windows only
+  passes on the first artist; the others are read from the now-playing bar of Spotify's own window. The song text only
+  replaces the station's own text; other stations always keep theirs.
+- **People dance to the beat**: on-foot characters who dance to the radio follow the tempo of the song playing,
+  measured from Spotify's audio.
 - **Exclusive game playback** (experimental): while the game runs, Spotify is heard **only** through the game. Select
   the station and it plays; switch away, pause the game or close it and Spotify pauses; its own volume comes back
   only after Spotify has been *seen* paused. Driven by an explicit, tested state machine.
@@ -108,6 +111,7 @@ default, and the reason is written to `tropicalia-fm.log`.
 | | `max_boost_db` / `max_cut_db` | `12` / `6` | Limits of the normalizer |
 | | `gain_db` | `0.0` | Extra fixed gain (-12 to +12 dB) |
 | | `prevent_clipping` | `true` | Peak limiter at -1 dBFS |
+| `[interface]` | `album_art` | `false` (`true` in the shipped file) | The album cover as the station's icon on the wheel |
 | `[controls]` | `controller` | `true` | Controller shortcuts |
 
 

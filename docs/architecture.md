@@ -31,13 +31,24 @@ Written from scratch for this project.
 | Spotify's session volume, volume file, exit guard | `volume.rs` |
 | Main loop: game view, playback controller, volume, feeding | `director.rs` -> core `playback`, `route::Activity` |
 | Song and artist text, only for our station | `songtext.rs` |
+| Every artist from Spotify's now-playing bar (UI Automation) | `artists.rs` |
+| The station icon and album covers on the wheel (the game's texture creation) | `icon.rs`, `picture.rs` |
+| Dancing to the beat (a stand-in music stream for the dance code) | `dance.rs` -> core `tempo` |
+| The extras thread: icon, covers, song text, artists, shortcuts | `extras.rs` |
 | Controller shortcuts (XInput, DualSense over HID) | `controls.rs`, wired in `extras.rs` |
 
 Every patch site is checked before it is touched (the vtable slot must hold the game's function, a function's first
 bytes must be its known prologue or another mod's jump), so another build is refused instead of corrupted.
 
-Not in 0.1.0: a custom station icon and the album cover as the icon. Both need the game's texture system, which the
-plugin would have to call into from outside the render thread; that is left for after the base is validated in game.
+The icon: our wheel row gets the icon key of a station that is never on the wheel; once the game has loaded that
+icon into its texture slot, the slot gets a texture of ours, made with the game's own texture creation over our
+256 x 256 pixels. A cover is a second texture whose view record replaces ours in one aligned pointer write, so a draw
+already submitted keeps the old record.
+
+Dancing: the game's dance code asks a station for its music stream to read the song's tempo, beat grid and sections.
+Our station has no such stream, so the dance code's call sites get a stand-in stream of ours: one danceable section,
+four beats to the bar, the BPM and beat phase estimated by core `tempo` from the captured audio, shifted by the audio
+queued ahead of the game. Other stations get their real stream.
 
 ## Audio path
 

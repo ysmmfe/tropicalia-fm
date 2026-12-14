@@ -4,6 +4,24 @@ All notable changes. Versions follow SemVer; `-rc.N` versions are experimental p
 
 ## [Unreleased]
 
+## [0.1.0-rc.2] - 2026-12-14
+
+Experimental test build. Implemented and unit-tested; **not yet validated in game**. Supersedes rc.1, which was never
+published.
+
+### Added
+- The station's own icon on the radio wheel (`assets/icon.png`), drawn into the wheel through the game's texture
+  creation.
+- The album cover as the station's icon (`[interface] album_art = true`), from Windows' media session, cropped to a
+  square; covers are kept for when they come back and the station icon returns when a song has none.
+- Every artist of the song on the wheel, read from the now-playing bar of Spotify's window with UI Automation
+  (matched by link targets, not labels, so it works in any UI language).
+- Dancing to the beat: on-foot characters who dance to our station follow the tempo measured from Spotify's audio
+  (core `tempo` beat tracker, 60 to 200 BPM), lined up with the audio queued ahead of the game.
+- Everything beyond the station and its audio (icon, covers, artists, song text, shortcuts) runs on its own thread,
+  so slow reads never delay the audio or the playback controller.
+
+
 ## [0.1.0-rc.1] - 2026-12-14
 
 Experimental test build. Implemented and unit-tested; **not yet validated in game**.
@@ -27,5 +45,3 @@ Experimental test build. Implemented and unit-tested; **not yet validated in gam
   releases. Own icon for the project, drawn by `tools/make_brand_icon.py`. Documentation in English and Brazilian
   Portuguese, ADRs, manual in-game test matrix.
 
-### Not included
-- A custom station icon on the wheel and the album cover as the icon (planned; see ROADMAP.md).
