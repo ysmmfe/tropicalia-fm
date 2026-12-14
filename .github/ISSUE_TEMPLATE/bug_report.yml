@@ -1,0 +1,34 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Please attach `tropicalia-fm.log` (next to the .asi). It contains song titles: remove what you don't want public.
+        Never attach game files, memory dumps or anything with passwords.
+  - type: input
+    id: version
+    attributes: { label: Tropicália FM version, placeholder: "0.1.0-rc.1" }
+    validations: { required: true }
+  - type: input
+    id: runtime
+    attributes: { label: Runtime / loader and version, placeholder: "VODKA 0.7.0" }
+    validations: { required: true }
+  - type: input
+    id: build
+    attributes: { label: Game build, placeholder: "1.0.2.1" }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: What you expected and what happened }
+    validations: { required: true }
+  - type: textarea
+    id: settings
+    attributes: { label: Your tropicalia-fm.toml, render: toml }
+  - type: textarea
+    id: log
+    attributes: { label: Log (or attach the file), render: text }
