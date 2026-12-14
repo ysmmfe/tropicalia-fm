@@ -1,0 +1,27 @@
+[package]
+name = "tropicalia-fm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Tropicália FM: a music station on GTA VI's radio wheel, fed by Spotify Desktop and played through the game's own audio"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+# tropicalia_fm.dll, shipped as tropicalia-fm.asi
+name = "tropicalia_fm"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+tropicalia-fm-core = { path = "../tropicalia-fm-core" }
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_System_LibraryLoader",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading",
+  "Win32_System_Memory",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_ProcessStatus",
+] }
