@@ -1,0 +1,12 @@
+[package]
+name = "tropicalia-fm-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Platform-independent core of Tropicália FM: configuration, playback state machine and audio processing"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+toml = "0.8"

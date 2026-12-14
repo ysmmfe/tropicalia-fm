@@ -1,0 +1,52 @@
+# Settings file. Copy it next to the .asi in your mods folder.
+# Every setting is optional: anything missing, mistyped or out of range uses its default, and the reason is
+# written to the log file next to the .asi. The game never fails to start because of this file.
+
+[station]
+# Radios in the world (home, gym, shops, other cars) tuned to the station play your music too.
+# false: only the radio you control (your car, your headphones). Default: false.
+world_radios = true
+
+[playback]
+# EXPERIMENTAL. Exclusive game playback: while the game runs, Spotify is heard only through the game, and the game
+# decides when it plays. Selecting the station plays, leaving it pauses, closing the game pauses Spotify first and
+# only then puts its volume back. Default: false.
+exclusive = true
+# Spotify playing on the PC when the game world loads is paused once. Always on with exclusive = true. Default: true.
+pause_on_start = true
+# exclusive = true only: Spotify started by hand while the station is not playing.
+#   "pause"   - pause it again; the game owns playback while it runs (default)
+#   "release" - give Spotify back to the desktop at its normal volume until the station is selected again
+manual_play = "pause"
+# How long the station may be silent in the game (scrolling past it on the wheel) before Spotify is paused, in ms.
+# 0 to 30000. Default: 2000.
+leave_grace_ms = 2000
+# How long a play/pause request may take to show in Spotify before it is sent again, in ms. 500 to 15000.
+# Default: 2500.
+command_timeout_ms = 2500
+
+[audio]
+# Extra gain on top of everything else, in dB. -12 to 12. Default: 0.
+gain_db = 0.0
+# Adaptive loudness normalization: measures what comes from Spotify (ITU-R BS.1770 loudness) and slowly steers it
+# to target_lufs, so a quiet Spotify (its own volume slider, its "Quiet" normalization level, a device that
+# attenuates) still sounds as loud as the game's own stations. Default: true.
+normalize = true
+# The game's own radio songs play at about -14 LUFS. -30 to -5. Default: -14.
+target_lufs = -14.0
+# The most the normalization may raise a quiet signal / lower a loud one, in dB. 0 to 24. Defaults: 12 / 6.
+max_boost_db = 12.0
+max_cut_db = 6.0
+# Soft peak limiter at the end of the chain: no clipping, whatever the gain. Default: true.
+prevent_clipping = true
+# Local files (Spotify does not normalize them) are measured and turned down to local_files_lufs. Default: true.
+normalize_local_files = true
+local_files_lufs = -14.0
+
+[interface]
+# The song's album cover as the station's icon on the radio wheel. Default: false.
+album_art = true
+
+[controls]
+# Controller shortcuts for next / previous track while the station plays (see the README). Default: true.
+controller = true
