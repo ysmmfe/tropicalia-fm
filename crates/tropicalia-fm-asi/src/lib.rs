@@ -14,9 +14,12 @@ pub mod station;
 pub mod volume;
 pub mod win;
 
+pub mod artists;
 #[cfg(windows)]
 mod capture;
 pub mod controls;
+#[cfg(windows)]
+mod dance;
 #[cfg(windows)]
 mod detour;
 #[cfg(windows)]
@@ -24,9 +27,12 @@ mod director;
 #[cfg(windows)]
 mod extras;
 #[cfg(windows)]
+mod icon;
+#[cfg(windows)]
 mod media;
 #[cfg(windows)]
 mod patch;
+pub mod picture;
 #[cfg(windows)]
 mod route;
 pub mod songtext;

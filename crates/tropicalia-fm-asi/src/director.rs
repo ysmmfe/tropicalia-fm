@@ -7,15 +7,19 @@ use crate::media::Media;
 use crate::route;
 use crate::station::{self, Station};
 use crate::volume::Volume;
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 use tropicalia_fm_core::config::Config;
 use tropicalia_fm_core::dsp;
-use tropicalia_fm_core::playback::{Controller, Observation, Spotify};
+use tropicalia_fm_core::playback::{Controller, Observation, Spotify, State};
 use tropicalia_fm_core::route::{Activity, GameView, Mixer, SAMPLE_RATE};
 
 const TICK: Duration = Duration::from_millis(50);
 const STATUS_EVERY: Duration = Duration::from_millis(250);
 const STATS_EVERY: Duration = Duration::from_secs(60);
+/// The game's own output latency after a block leaves the mixer (one tick of its audio thread, about 21 ms, and a
+/// margin), added to the queue when lining dancers up with what is heard.
+const DANCE_LATENCY_MS: f32 = 30.0;
 
 /// Wait (reading only) until the game has created its radio and filled the station list and the wheel's UI table.
 fn wait_ready(image: usize) -> Radio {
@@ -48,7 +52,7 @@ fn wait_ready(image: usize) -> Radio {
 }
 
 /// Set up the station and its label; the label is retried in the background loop if the text is not there yet.
-fn set_up(image: usize, cfg: &Config) -> Option<(Radio, Station)> {
+fn set_up(image: usize, cfg: &Config) -> Option<(Radio, Station, bool)> {
     let radio = wait_ready(image);
     let st = match station::add(&radio) {
         Ok(s) => s,
@@ -57,14 +61,24 @@ fn set_up(image: usize, cfg: &Config) -> Option<(Radio, Station)> {
             return None;
         }
     };
-    if let Err(e) = station::claim_ui_row(&radio) {
-        warn(&format!("station: {e}"));
-    }
+    let row = match station::claim_ui_row(&radio) {
+        Ok(_) => true,
+        Err(e) => {
+            warn(&format!("station: {e}"));
+            false
+        }
+    };
     let mut mixer = Mixer::new();
     mixer.set_processor(dsp::Processor::new(dsp::Settings::from_config(&cfg.audio, SAMPLE_RATE)));
     match route::install(image, st.page, mixer) {
         Ok(()) => info("audio: stream hook in; the station plays Spotify through the game's audio"),
         Err(e) => warn(&format!("audio: {e}")),
+    }
+    if route::installed() {
+        match crate::dance::install(image, st.page) {
+            Ok(()) => info("dance: the station's music has a beat for people on foot"),
+            Err(e) => warn(&format!("dance: {e}; nobody dances to the station")),
+        }
     }
     info(&format!(
         "audio chain: normalize {} (target {:.1} LUFS, up to +{:.0} / -{:.0} dB), gain {:+.1} dB, limiter {}",
@@ -75,14 +89,15 @@ fn set_up(image: usize, cfg: &Config) -> Option<(Radio, Station)> {
         cfg.audio.gain_db,
         cfg.audio.prevent_clipping
     ));
-    Some((radio, st))
+    Some((radio, st, row))
 }
 
 pub fn run(image: usize) {
     let cfg = crate::settings::get();
     crate::win::com_init();
-    let Some((radio, st)) = set_up(image, cfg) else { return };
+    let Some((radio, st, row)) = set_up(image, cfg) else { return };
     crate::capture::spawn();
+    crate::extras::spawn(cfg, radio, row);
 
     let mut media = Media::new();
     let mut volume = Volume::new(cfg.playback.exclusive);
@@ -96,7 +111,6 @@ pub fn run(image: usize) {
     let mut last_status = Instant::now() - STATUS_EVERY;
     let mut last_stats = Instant::now();
     let mut last_state = "";
-    let mut extras = crate::extras::Extras::new(cfg);
 
     loop {
         std::thread::sleep(TICK);
@@ -107,7 +121,7 @@ pub fn run(image: usize) {
                 Some(obj) => {
                     station::set_label(&radio, st.page, obj, &cfg.station.label);
                     label_done = true;
-                    extras.text_ready(image, st.page, obj);
+                    crate::extras::text_ready(image, st.page, obj);
                 }
                 None => {
                     label_tries += 1;
@@ -166,7 +180,21 @@ pub fn run(image: usize) {
             m.set_feed(feed, route::ring());
         }
 
-        extras.tick(&mut media, &controller, feed, spotify);
+        let shared = &crate::extras::SHARED;
+        shared.ours.store(
+            matches!(
+                controller.state(),
+                State::Starting { .. } | State::Playing | State::Leaving { .. } | State::Suspended
+            ),
+            Ordering::Relaxed,
+        );
+        shared.feeding.store(feed, Ordering::Relaxed);
+        shared.spotify.store(spotify != Spotify::NotRunning, Ordering::Relaxed);
+        // dancers follow what is heard: the beat as captured, plus the audio queued ahead of the game
+        crate::dance::set_music(feed);
+        if let Some(m) = route::mixer().as_ref() {
+            crate::dance::set_delay_ms(m.queued_ms(route::ring()) + DANCE_LATENCY_MS);
+        }
 
         if last_stats.elapsed() >= STATS_EVERY {
             last_stats = Instant::now();
@@ -191,7 +219,7 @@ pub fn run(image: usize) {
             });
             drop(m);
             info(&format!(
-                "stats: stream calls {calls}, ours {ours}; capture packets {packets}, gated {gated}; {chain}; state {state}"
+                "stats: stream calls {calls}, ours {ours}; capture packets {packets}, gated {gated}; {chain}; dance streams {}; state {state}", crate::dance::handed_out()
             ));
         }
     }
