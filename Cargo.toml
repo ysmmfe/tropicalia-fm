@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/tropicalia-fm-core", "crates/tropicalia-fm-asi"]
+
+[workspace.package]
+version = "0.1.0-rc.1"
+edition = "2021"
+rust-version = "1.100"
+license = "MIT"
+repository = "https://github.com/ysmmfe/tropicalia-fm"
+
+[profile.release]
+opt-level = 2
+debug = 1
+panic = "unwind" # a panic ends only its own thread, not the game (lib.rs log_panics)

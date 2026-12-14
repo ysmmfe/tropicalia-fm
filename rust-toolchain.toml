@@ -1,0 +1,7 @@
+# The compiler every release is built and tested with (CI installs the same one), so a release can be rebuilt
+# bit for bit and a behaviour change is never caused by a silent compiler update.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+targets = ["x86_64-pc-windows-msvc"]
+profile = "minimal"
