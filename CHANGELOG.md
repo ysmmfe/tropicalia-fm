@@ -9,6 +9,11 @@ All notable changes. Versions follow SemVer; `-rc.N` versions are experimental p
 Experimental test build. Implemented and unit-tested; **not yet validated in game**. Supersedes rc.1, which was never
 published.
 
+### Changed
+- Release package: `tropicalia-fm-<version>.zip` with a `mods` folder ready to copy, `LEIA-ME.txt` (install and
+  how to verify on Windows) and `CHECKSUMS.txt` of its files; the release page lists the SHA-256 codes apart from
+  the zip.
+
 ### Added
 - The station's own icon on the radio wheel (`assets/icon.png`), drawn into the wheel through the game's texture
   creation.
