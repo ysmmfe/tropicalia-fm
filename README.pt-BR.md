@@ -15,87 +15,76 @@
   <a href="PROJECT_STATUS.md">Status do projeto</a>
 </p>
 
-> **Status: 0.1.0, validada no jogo na configuração de referência** (Windows 11, GTA VI 1.0.2.1, VODKA 0.7.5,
-> Spotify Desktop, controle). O [PROJECT_STATUS.md](PROJECT_STATUS.md) diz o que foi verificado, como, e o que não foi.
->
-> A Tropicália FM é um projeto independente de fã. Não tem afiliação, endosso nem patrocínio da Rockstar Games, da
-> Take-Two Interactive ou do Spotify.
+> **0.1.0, testada no jogo** com Windows 11, GTA VI 1.0.2.1, VODKA 0.7.5 e Spotify Desktop.
+> Projeto independente de fã, sem afiliação com a Rockstar Games, a Take-Two Interactive ou o Spotify.
 
-## Por quê
+## No jogo
 
-Ouvir o Spotify em outra janela enquanto joga não é o mesmo que ouvir a *sua* música no rádio do carro que você está
-dirigindo. A Tropicália FM coloca uma estação na roda de rádio do jogo e a alimenta com o que o Spotify Desktop toca,
-pelo motor de áudio do próprio jogo: alto-falantes do carro, distância, interiores e o volume de rádio do jogo
-funcionam como nas estações nativas.
+<p align="center">
+  <img src="docs/media/wheel-12.jpg" alt="A roda de rádio com a Tropicalia FM selecionada: a capa do álbum como ícone, a música e o artista embaixo" width="420">
+  <img src="docs/media/wheel-18.jpg" alt="A Tropicalia FM na roda depois de pular a música: a capa, a música e o artista seguintes" width="420">
+</p>
+<p align="center"><i>A Tropicália FM na roda de rádio: a capa do álbum como ícone, a música e o artista, atualizados a cada troca.</i></p>
 
-## Funcionalidades (0.1.0)
+<p align="center">
+  <img src="docs/media/home-radio.jpg" alt="Um rádio num apartamento do jogo, pronto para sintonizar a estação" width="640">
+</p>
+<p align="center"><i>Os rádios do mundo (casa, academia, lojas) também tocam a estação.</i></p>
 
-- **Uma estação na roda de rádio**, com o nome que você escolher (`label`), ao lado das estações do jogo. As
-  estações nativas não são alteradas. Ela tem **ícone próprio** na roda e, com `album_art = true`, o ícone vira **a
-  capa do álbum** da música que está tocando.
-- **Pelo motor de áudio do jogo**: veículos, o rádio da casa, academia, lojas e outros rádios do mundo
-  (`world_radios = true`), com os efeitos espaciais do jogo.
-- **Música e todos os artistas** na roda ("Ana, Bia & Carla"), atualizados ao trocar de faixa. O Windows só informa
-  o primeiro artista; os outros são lidos da barra "tocando agora" da janela do Spotify. O texto da música só
-  substitui o da nossa estação; as outras sempre mantêm o delas.
-- **O pessoal dança na batida**: personagens a pé que dançam com o rádio seguem o ritmo da música que está tocando,
-  medido do áudio do Spotify.
-- **Reprodução exclusiva pelo jogo** (experimental): com o jogo aberto, o Spotify só é ouvido pelo jogo. Selecione a
-  estação e ela toca; troque de estação, pause ou feche o jogo e o Spotify pausa; o volume do Spotify só volta depois
-  de ele ser *visto* pausado. Controlado por uma máquina de estados explícita e testada.
-- **Mesmo volume das rádios do jogo**: o nível do Spotify é medido (ITU-R BS.1770) e ajustado ao loudness do jogo,
-  com ganho limitado, rampas lentas e limitador de pico. Vale para arquivos locais e músicas do streaming, porque mede
-  o que realmente toca.
-- **Atalhos no controle**: segure o direcional para a esquerda (roda de rádio) e aperte B / X para próxima / anterior,
-  Y para pausar ou retomar. Controles compatíveis com Xbox e o DualSense. As teclas de mídia do teclado também
-  funcionam (isso é do Windows e do Spotify, não do plugin).
-- **Seguro por design**: sem acesso à rede, sem telemetria, sem contas, sem credenciais do Spotify, sem permissão de
-  administrador.
-
-## Demonstrações
-
-Ainda não há capturas de tela nem vídeos publicados: só capturas reais do jogo serão publicadas. A lista do que falta
-está em [docs/media-checklist.md](docs/media-checklist.md).
-
-## Requisitos
-
-- **Windows 11** (capturar o áudio de um único app exige um Windows recente; Windows 10 não foi testado).
-- **GTA VI, build 1.0.2.1**, rodando em um runtime de PC que carregue plugins `.asi` (VODKA; larp; ou um loader `.asi`
-  como o VISE). Em qualquer outra build o plugin detecta e não altera nada.
-- O **Spotify Desktop** baixado do site oficial (Free ou Premium). O player web não serve.
-- Controle é opcional.
-
-### Compatibilidade
-
-| Runtime / loader | Situação |
-| --- | --- |
-| VODKA | Ambiente de referência; validado com a 0.7.5 |
-| larp | Não testado por este projeto |
-| Loaders VISE / ViceASI | Não testados por este projeto |
+Capturas do jogo na configuração acima, tiradas de uma gravação da pessoa que testa o projeto.
 
 ## Instalação
 
-1. Baixe `tropicalia-fm-<versão>.zip` em [Releases](../../releases).
-2. **Verifique** com o `SHA256SUMS.txt` publicado ao lado dele na página da release: no
-   PowerShell, `Get-FileHash .\tropicalia-fm-<versão>.zip -Algorithm SHA256` (ou
-   `certutil -hashfile tropicalia-fm-<versão>.zip SHA256`) tem que mostrar o código da linha do zip. Se for
-   diferente, apague o arquivo. O `BUILD-REPORT.md` da release diz de qual commit ele saiu e quais testes passaram.
-3. Extraia e, com o jogo fechado, copie o conteúdo da pasta **`mods`** do zip (`tropicalia-fm.asi` e
-   `tropicalia-fm.toml`) para a pasta `mods` do jogo (onde o carregador lê os `.asi`).
-   - Se você usa outro plugin que adiciona uma estação do Spotify, **remova-o** antes: os dois disputariam o mesmo
-     espaço na roda.
-4. Abra o Spotify, escolha uma playlist e pause (com a reprodução exclusiva ele é pausado automaticamente).
-5. Abra o jogo e escolha a estação na roda de rádio.
+1. **Baixe** o `tropicalia-fm-<versão>.zip` da [última release](../../releases/latest).
+2. **Extraia** e copie a pasta **`mods`** dele para a pasta do seu carregador. No VODKA, cole
+   `%LOCALAPPDATA%\VODKA` na barra de endereço do Explorador de Arquivos e solte a pasta `mods` ali (aceite mesclar).
+3. **Jogue**: abra o Spotify, abra o jogo e escolha **Tropicalia FM** na roda de rádio.
 
-Você não precisa de Rust, Visual Studio nem de ferramentas de compilação.
+Pronto. Se você usava outro plugin que adiciona uma estação do Spotify, apague-o antes, senão aparecem duas estações.
 
-**Desinstalar:** com o jogo fechado, apague `tropicalia-fm.asi`, `tropicalia-fm.toml` e `tropicalia-fm.log`. Se
-existir um `tropicalia-fm-volume.txt`, abra e feche o jogo uma vez antes (ele guarda o volume do Spotify a ser
-devolvido), ou ajuste o volume do Spotify no mixer do Windows você mesma e apague o arquivo.
+**Desinstalar**: com o jogo fechado, apague os arquivos `tropicalia-fm` da pasta `mods`. Se existir um
+`tropicalia-fm-volume.txt`, abra e feche o jogo uma vez antes: ele guarda o volume do Spotify a ser devolvido.
+
+<details>
+<summary>Conferir se o download é autêntico (opcional)</summary>
+
+Cada release traz um `SHA256SUMS.txt` ao lado do zip. No PowerShell, na pasta Downloads:
+
+```powershell
+Get-FileHash .\tropicalia-fm-0.1.0.zip -Algorithm SHA256
+```
+
+O código mostrado tem que ser igual ao da linha do zip no `SHA256SUMS.txt`. Se não for, apague o arquivo. O
+`BUILD-REPORT.md` da release diz de qual commit ele saiu e quais testes passaram.
+</details>
+
+## O que faz
+
+- **Uma estação própria na roda de rádio**, ao lado das estações do jogo (que não são alteradas), com ícone próprio
+  ou com a **capa do álbum** da música que está tocando (`album_art`).
+- **Pelo áudio do jogo**: alto-falantes do carro, rádio de casa, academia, lojas (`world_radios`), com distância e
+  ambientes como qualquer estação.
+- **Música e todos os artistas** na roda ("Ana, Bia & Carla").
+- **Mesmo volume das rádios do jogo**: o loudness do Spotify é medido e igualado, com limitador, para músicas do
+  streaming e arquivos locais.
+- **O Spotify segue o rádio**: sintonizou, toca; trocou de estação, abriu o menu de pausa ou fechou o jogo, pausa.
+  Com o jogo aberto ele só é ouvido pelo jogo, e o volume dele volta quando você sai, mesmo se o jogo travar.
+- **O pessoal dança na batida** da música que está tocando.
+- **Atalhos no controle**: segure o direcional para a esquerda e aperte B (próxima), X (anterior) ou Y (pausar /
+  retomar).
+- **Seguro por design**: sem internet, sem telemetria, sem login, sem credenciais do Spotify, sem administrador.
+
+## Requisitos
+
+- **Windows 11** (Windows 10 não foi testado).
+- **GTA VI build 1.0.2.1** com um carregador de plugins `.asi`: VODKA (testado com a 0.7.5); larp e outros
+  carregadores `.asi` não foram testados. Qualquer outra build do jogo é detectada e deixada como está.
+- O **app desktop do Spotify** (Free ou Premium), não o player web.
+- Controle é opcional (compatível com Xbox ou DualSense).
 
 ## Configuração
 
-Tudo fica em `tropicalia-fm.toml`, ao lado do `.asi`. O [arquivo distribuído](examples/tropicalia-fm.toml) explica cada
+Tudo fica em `tropicalia-fm.toml`, ao lado do `.asi`; o arquivo distribuído já vem pronto para usar. O [arquivo distribuído](examples/tropicalia-fm.toml) explica cada
 opção (em inglês). Arquivo ausente, erro de digitação ou valor fora da faixa nunca impedem o jogo de abrir: aquele
 valor usa o padrão e o motivo vai para o `tropicalia-fm.log`.
 
@@ -103,7 +92,7 @@ valor usa o padrão e o motivo vai para o `tropicalia-fm.log`.
 | --- | --- | --- | --- |
 | `[station]` | `world_radios` | `false` (`true` no arquivo distribuído) | Rádios do mundo (casa, academia, lojas) também tocam a sua música |
 | | `label` | `"Tropicalia FM"` | Nome da estação na roda (letras acentuadas podem não aparecer na fonte do jogo) |
-| `[playback]` | `exclusive` | `false` (`true` no arquivo distribuído) | Reprodução exclusiva pelo jogo (experimental) |
+| `[playback]` | `exclusive` | `false` (`true` no arquivo distribuído) | O Spotify segue o rádio e só é ouvido pelo jogo |
 | | `pause_on_start` | `true` | Sem a reprodução exclusiva: pausa o Spotify que estiver tocando quando o jogo abre |
 | | `manual_play` | `"pause"` | Modo exclusivo: Spotify iniciado à mão com a estação desligada é pausado de novo, ou devolvido ao desktop com `"release"` |
 | | `leave_grace_ms` | `2000` | Quanto tempo a estação pode ficar em silêncio (girando a roda) antes de pausar |
@@ -117,22 +106,17 @@ valor usa o padrão e o motivo vai para o `tropicalia-fm.log`.
 | `[controls]` | `controller` | `true` | Atalhos do controle |
 
 
-### Reprodução exclusiva pelo jogo
+### Como o Spotify segue o rádio (`exclusive = true`)
 
-Com `exclusive = true`:
-
-1. Abra o Spotify, escolha uma playlist e a primeira faixa, pause e minimize o Spotify.
-2. Abra o jogo e selecione a estação: a música começa, só pelo jogo.
-3. Trocou de estação: pausa (depois de `leave_grace_ms`, para não pausar só por passar pela estação na roda). Pausou o
-   jogo: pausa. Voltou: toca.
-4. Apertou play no Spotify com a estação desligada: é pausado de novo (`manual_play = "pause"`) ou devolvido ao
+1. Selecionou a estação: o Spotify toca, só pelo jogo.
+2. Trocou de estação ou abriu o menu de pausa: pausa depois de `leave_grace_ms` (para não pausar só por passar pela
+   estação na roda). Voltou: toca de novo.
+3. Apertou play no Spotify com a estação desligada: é pausado de novo (`manual_play = "pause"`) ou devolvido ao
    desktop com o volume normal (`"release"`).
-5. Fechou o jogo: o Spotify é pausado e o volume só volta depois de ele ser visto pausado. Se o jogo travar, um pequeno
-   processo auxiliar deixado pelo plugin faz o mesmo assim que o jogo fecha.
+4. Fechou o jogo: o Spotify é pausado e o volume volta. Se o jogo travar, um pequeno processo auxiliar deixado pelo
+   plugin faz o mesmo assim que o jogo fecha.
 
-O menu de pausa do jogo ainda não é detectado diretamente; o plugin conta com o jogo parar os streams da estação no
-menu de pausa, o que ainda precisa ser confirmado no jogo. Detalhes em
-[docs/architecture.md](docs/architecture.md).
+Com `exclusive = false` o Spotify continua um app do desktop sempre que a estação não o está tocando.
 
 ## Controles
 
@@ -142,8 +126,8 @@ menu de pausa, o que ainda precisa ser confirmado no jogo. Detalhes em
 | Faixa anterior | Segure direcional esquerdo + **X** (Quadrado) | Tecla de mídia *Anterior* |
 | Pausar / retomar | Segure direcional esquerdo + **Y** (Triângulo) | Tecla de mídia *Play/Pause* |
 
-Os atalhos só agem enquanto o jogo toca a estação e a janela do jogo está em primeiro plano. Atalhos de teclado
-configuráveis estão no [roadmap](ROADMAP.md).
+Os atalhos só agem enquanto o jogo toca a estação e a janela do jogo está em primeiro plano. Como o botão do próprio
+Spotify, *anterior* primeiro volta ao começo da música quando ela já tocou por alguns segundos.
 
 ## Solução de problemas
 
@@ -151,11 +135,10 @@ configuráveis estão no [roadmap](ROADMAP.md).
   qualquer build diferente da 1.0.2.1 o plugin não altera nada.
 - **Estação em silêncio**: o Spotify é o app desktop e está aberto? As linhas `playback:` do log mostram o que o
   plugin vê (`Spotify NotRunning` se não), e uma linha `capture:` diz se o áudio do Spotify pôde ser capturado.
-- **Baixo demais / alto demais**: deixe o volume do Spotify em 100 % e o *Normalizar volume* ligado (nível *Normal*).
-  O normalizador corrige até `max_boost_db`; a linha `stats:` do log (uma por minuto) mostra o nível medido e o ganho.
+- **Baixo demais / alto demais**: deixe o volume do próprio Spotify em 100 %. A linha `stats:` do log (uma por minuto)
+  mostra o nível medido e o ganho; `gain_db` soma um valor fixo.
 - **O Spotify toca no desktop depois de fechar o jogo**: com `exclusive = true` isso não deveria acontecer; abra uma
-  issue com o log. Sem ele (`exclusive = false`), o Spotify volta para o desktop sempre que a estação não o está
-  tocando: é o esperado.
+  issue com o log. Com `exclusive = false` é o esperado.
 - **Antivírus ou aviso de microfone**: capturar o áudio do Spotify usa o loopback por aplicativo do Windows, que alguns
   antivírus mostram como acesso ao microfone. Nenhum áudio sai do seu PC.
 - **Outra coisa**: [abra um bug report](../../issues/new?template=bug_report.yml) com o `tropicalia-fm.log` (ele tem
@@ -190,13 +173,12 @@ O CI faz o mesmo a cada push (fmt, clippy, testes, build de release, SHA-256, re
 ## Limitações conhecidas
 
 - Só a build 1.0.2.1 do GTA VI é suportada; todos os endereços são específicos dela.
-- O nome da estação na roda é fixo na 0.1.0; um nome configurável está no roadmap.
-- O menu de pausa é inferido pelo jogo parar os streams da estação, não detectado diretamente.
-- Atalhos de teclado configuráveis ainda não existem; as teclas de mídia funcionam.
-- Validado em uma única configuração (a de referência); o [PROJECT_STATUS.md](PROJECT_STATUS.md) lista o que não foi testado.
+- Letras acentuadas no nome da estação podem não aparecer na fonte do jogo.
+- Testada em uma única configuração (acima); o [PROJECT_STATUS.md](PROJECT_STATUS.md) lista o que foi e o que não foi
+  testado.
 
 ## Licença e créditos
 
 MIT, veja [LICENSE](LICENSE). Dependências e suas licenças: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Spotify é
 marca do Spotify AB. Grand Theft Auto é marca da Take-Two Interactive. Nenhum arquivo do jogo, música ou arte de
-terceiros é distribuído.
+terceiros é distribuído; as imagens são capturas do jogo e mostram capas de álbum como o Spotify as fornece.

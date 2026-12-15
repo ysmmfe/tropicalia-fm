@@ -21,19 +21,18 @@ Stability of the MVP comes first: nothing below the line starts before 0.1.0 is 
 
 ## After 0.1.0 (to investigate, in this order)
 
-1. **Configurable keyboard shortcuts** (next / previous / pause) that do not collide with the game's bindings.
-2. **Progress indicator / custom now-playing UI**: needs research into the game's UI; the media session already gives
+1. **Progress indicator / custom now-playing UI**: needs research into the game's UI; the media session already gives
    position and duration.
-3. **Shuffle and repeat**: available through Windows' media session (`TryChangeShuffleActiveAsync`,
+2. **Shuffle and repeat**: available through Windows' media session (`TryChangeShuffleActiveAsync`,
    `TryChangeAutoRepeatModeAsync`) without any Spotify API.
-4. **Independent volume control** for the station.
-5. **Playlists in game / stations tied to playlists / choosing songs**: requires the Spotify Web API (OAuth, a
+3. **Independent volume control** for the station.
+4. **Playlists in game / stations tied to playlists / choosing songs**: requires the Spotify Web API (OAuth, a
    registered app, rate limits, and Spotify's Developer Terms, which restrict some uses). To be evaluated before any
    code: what is allowed, what data would be stored (tokens), and how to keep it optional.
-6. **Several custom stations**: each needs its own cloned station and carrier; research in game.
-7. **GUI for settings**: a small external configurator writing `tropicalia-fm.toml`.
-8. **Media provider abstraction**: any app that publishes a Windows media session (the capture and control layer is
+5. **Several custom stations**: each needs its own cloned station and carrier; research in game.
+6. **GUI for settings**: a small external configurator writing `tropicalia-fm.toml`.
+7. **Media provider abstraction**: any app that publishes a Windows media session (the capture and control layer is
    already generic apart from the process name); licensing of each provider to be checked.
-9. **Other mod loaders and game builds**: build identification is already by code; each build needs its own addresses.
+8. **Other mod loaders and game builds**: build identification is already by code; each build needs its own addresses.
 
-Each item gets an issue with its technical, contractual and licensing constraints before implementation.
+Each item's technical, contractual and licensing constraints are worked out before implementation.

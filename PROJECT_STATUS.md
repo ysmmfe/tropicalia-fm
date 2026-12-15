@@ -25,8 +25,8 @@ covered by unit tests and the Windows CI build, and was validated in game on the
 | Station icon, album cover as the icon | yes | crop and fingerprint tests; Windows decode test | validated |
 | Dancing to the beat | yes | beat tracker tests (tempo and phase), beat offset test | validated |
 
-Not run in game: settings errors (C-03), classic mode, output device change (R-05, issue #6), long sessions (C-02),
-a crash during play. These are tracked for 0.1.x.
+Also checked in game: switching the output device while playing (R-05). Not run in game: settings errors (C-03),
+classic mode, long sessions (C-02), a crash during play.
 
 "Validated" in this project means tested by a person in the game on the reference setup (Windows 11, game build
 1.0.2.1, VODKA loader, Spotify Desktop). Unit tests and simulations are reported as such.
@@ -62,4 +62,4 @@ a crash during play. These are tracked for 0.1.x.
 
 1. Publish 0.1.0 (tag `v0.1.0`).
 2. Run the rows not yet run in game (above) and fix what they find in 0.1.x.
-3. Then the roadmap's next items, starting with keyboard shortcuts (issue #4).
+3. Then the roadmap's next items. Issues are for problem reports from users.
