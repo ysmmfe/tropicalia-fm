@@ -1,28 +1,28 @@
 # Project status
 
-Last updated: 2026-12-14.
+Last updated: 2026-12-15.
 
 ## Summary
 
 Tropicália FM 0.1.0-rc.2 is an experimental test build of a plugin written from scratch. Every feature of 0.1.0 is
-implemented and covered by unit tests and the Windows CI build, but **nothing has been validated in game yet**: the
-in-game run of `docs/testing/manual-test-matrix.md` on the reference setup is the next step.
+implemented and covered by unit tests and the Windows CI build, and a first in-game session on the reference setup (VODKA 0.7.5) went
+well (see issue #1); the remaining critical rows of `docs/testing/manual-test-matrix.md` are next.
 
 ## State by area
 
 | Area | Implemented | Automated evidence | In game |
 | --- | --- | --- | --- |
 | Settings file (`tropicalia-fm.toml`) | yes | core tests (parsing, ranges, typos, shipped example) | not validated |
-| Game build identification (1.0.2.1) | yes | plugin tests, Windows memory test | not validated |
-| Station on the wheel, label | yes | layout tests of the station copy | not validated |
-| Spotify audio through the game | yes | core route tests (ring, blocks, carrier change) | not validated |
-| Loudness normalizer and limiter | yes | core tests against BS.1770 reference values | not validated |
-| Exclusive and classic playback | yes | state-machine simulations and fuzz test | not validated |
+| Game build identification (1.0.2.1) | yes | plugin tests, Windows memory test | found inside VODKA 0.7.5 (1 session) |
+| Station on the wheel, label | yes | layout tests of the station copy | seen in game (1 session) |
+| Spotify audio through the game | yes | core route tests (ring, blocks, carrier change) | heard in a vehicle, 0 underruns (1 session) |
+| Loudness normalizer and limiter | yes | core tests against BS.1770 reference values | similar to native stations (1 session) |
+| Exclusive and classic playback | yes | state-machine simulations and fuzz test | exclusive: plays on tune-in, pauses on leaving and on exit (1 session) |
 | Volume file and exit guard | yes | file format tests | not validated |
 | Song title and artist on our station only | yes | key scheme and decision tests | not validated |
 | Every artist of the song (Spotify's now-playing bar) | yes | link-matching tests | not validated |
-| Controller shortcuts (Xbox, DualSense) | yes | combo and report-parsing tests | not validated |
-| Station icon on the wheel, album cover as the icon | yes | crop and fingerprint tests; Windows decode test | not validated |
+| Controller shortcuts (Xbox, DualSense) | yes | combo and report-parsing tests | play/pause works (1 session); next/previous not yet |
+| Station icon on the wheel, album cover as the icon | yes | crop and fingerprint tests; Windows decode test | both seen in game (1 session) |
 | Dancing to the beat | yes | beat tracker tests (tempo and phase), beat offset test | not validated |
 
 "Validated" in this project means tested by a person in the game on the reference setup (Windows 11, game build
