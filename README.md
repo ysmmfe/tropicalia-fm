@@ -15,86 +15,75 @@
   <a href="PROJECT_STATUS.md">Project status</a>
 </p>
 
-> **Status: 0.1.0, validated in game on the reference setup** (Windows 11, GTA VI 1.0.2.1, VODKA 0.7.5, Spotify
-> Desktop, controller). [PROJECT_STATUS.md](PROJECT_STATUS.md) says what was checked and how, and what was not.
->
-> Tropicália FM is an independent fan project. It is not affiliated with, endorsed by or sponsored by Rockstar
-> Games, Take-Two Interactive or Spotify.
+> **0.1.0, tested in game** on Windows 11, GTA VI 1.0.2.1, VODKA 0.7.5 and Spotify Desktop.
+> An independent fan project, not affiliated with Rockstar Games, Take-Two Interactive or Spotify.
 
-## Why
+## In the game
 
-Listening to Spotify in another window while you play is not the same as hearing *your* music on the radio of the
-car you're driving. Tropicália FM puts a station on the game's radio wheel and feeds it with what the Spotify desktop
-app plays, through the game's own audio engine: the car's speakers, distance, interiors and the game's radio volume
-all apply, exactly like the built-in stations.
+<p align="center">
+  <img src="docs/media/wheel-12.jpg" alt="The radio wheel with Tropicalia FM selected: the album cover as its icon, the song and the artist below" width="420">
+  <img src="docs/media/wheel-18.jpg" alt="Tropicalia FM on the wheel after a skip: the next album's cover, song and artist" width="420">
+</p>
+<p align="center"><i>Tropicália FM on the radio wheel: the album cover as its icon, the song and the artist, updated when the song changes.</i></p>
 
-## Features (0.1.0)
+<p align="center">
+  <img src="docs/media/home-radio.jpg" alt="A radio in an apartment in the game, ready to tune to the station" width="640">
+</p>
+<p align="center"><i>Radios in the world (home, gym, shops) play it too.</i></p>
 
-- **A station on the radio wheel**, with a name of your choice (`label`), next to the game's stations. The built-in
-  stations are not touched. It has **its own icon** on the wheel, and with `album_art = true` the icon becomes **the
-  album cover** of the song playing.
-- **Through the game's audio engine**: vehicles, your home radio, the gym, shops and other radios in the world
-  (`world_radios = true`), with the game's spatial effects.
-- **Song and every artist** on the wheel ("Ana, Bia & Carla"), updated live when the track changes. Windows only
-  passes on the first artist; the others are read from the now-playing bar of Spotify's own window. The song text only
-  replaces the station's own text; other stations always keep theirs.
-- **People dance to the beat**: on-foot characters who dance to the radio follow the tempo of the song playing,
-  measured from Spotify's audio.
-- **Exclusive game playback** (experimental): while the game runs, Spotify is heard **only** through the game. Select
-  the station and it plays; switch away, pause the game or close it and Spotify pauses; its own volume comes back
-  only after Spotify has been *seen* paused. Driven by an explicit, tested state machine.
-- **As loud as the game's stations**: Spotify's level is measured (ITU-R BS.1770) and steered to the game's
-  loudness, with bounded gain, slow ramps and a peak limiter. Local files and streamed songs alike, since it measures
-  what actually plays.
-- **Controller shortcuts**: hold d-pad left (radio wheel) and press B / X for next / previous, Y to pause or resume.
-  Xbox-compatible pads and the DualSense. Keyboard media keys work too (that is Windows and Spotify, not the plugin).
-- **Safe by design**: no network access, no telemetry, no accounts, no Spotify credentials, no admin rights.
-
-## Demonstrations
-
-No screenshots or recordings are published yet: only real captures from the game will be. Wanted (see
-[docs/media-checklist.md](docs/media-checklist.md)): the station on the wheel, the song text, the album cover, a home
-radio playing it, and a short clip of exclusive playback (select, switch, pause, resume).
-
-## Requirements
-
-- **Windows 11** (capturing one app's audio needs a recent Windows; Windows 10 is untested).
-- **GTA VI, build 1.0.2.1** running on a PC runtime that loads `.asi` plugins (VODKA; larp; or an .asi loader such as
-  VISE). Any other game build is detected and left alone.
-- The **Spotify desktop app** from spotify.com (Free or Premium). Not the web player.
-- A controller is optional.
-
-### Compatibility
-
-| Runtime / loader | Status |
-| --- | --- |
-| VODKA | Reference environment; validated with 0.7.5 |
-| larp | Not tested by this project |
-| VISE / ViceASI loaders | Not tested by this project |
+Captures from the game on the setup above, from a recording by the project's tester.
 
 ## Install
 
-1. Download `tropicalia-fm-<version>.zip` from [Releases](../../releases).
-2. **Verify it** against the `SHA256SUMS.txt` published next to it on the release page:
-   in PowerShell, `Get-FileHash .\tropicalia-fm-<version>.zip -Algorithm SHA256` (or
-   `certutil -hashfile tropicalia-fm-<version>.zip SHA256`) must print the code on the zip's line. If it differs,
-   delete the file. The release's `BUILD-REPORT.md` names the commit it was built from and the tests that passed.
-3. Extract it and, with the game closed, copy the contents of its **`mods`** folder (`tropicalia-fm.asi` and
-   `tropicalia-fm.toml`) into the game's `mods` folder (where your loader reads `.asi` files).
-   - If you use another plugin that adds a Spotify station, **remove it** first: two of them would fight over the
-     same wheel slot.
-4. Open Spotify, pick a playlist, then pause it (with exclusive playback it is paused for you anyway).
-5. Start the game and choose the station on the radio wheel.
+1. **Download** `tropicalia-fm-<version>.zip` from the [latest release](../../releases/latest).
+2. **Extract it** and copy its **`mods`** folder into your loader's folder. With VODKA, paste
+   `%LOCALAPPDATA%\VODKA` in File Explorer's address bar and drop the `mods` folder there (say yes to merging).
+3. **Play**: open Spotify, start the game and pick **Tropicalia FM** on the radio wheel.
 
-You do not need Rust, Visual Studio or any build tools.
+That's it. If you used another plugin that adds a Spotify station, delete it first, or you will get two stations.
 
-**Uninstall:** with the game closed, delete `tropicalia-fm.asi`, `tropicalia-fm.toml` and `tropicalia-fm.log`. If a
-`tropicalia-fm-volume.txt` is there, start and close the game once first (it holds Spotify's volume to put back), or
-set Spotify's volume in Windows' volume mixer yourself and delete it.
+**Uninstall**: with the game closed, delete the `tropicalia-fm` files from the `mods` folder.
+
+<details>
+<summary>Check the download is genuine (optional)</summary>
+
+Each release lists `SHA256SUMS.txt` next to the zip. In PowerShell, in your Downloads folder:
+
+```powershell
+Get-FileHash .\tropicalia-fm-0.1.0.zip -Algorithm SHA256
+```
+
+The code it prints must be the one on the zip's line in `SHA256SUMS.txt`. If it is not, delete the file. The
+release's `BUILD-REPORT.md` names the commit it was built from and the tests that passed.
+</details>
+
+## What it does
+
+- **Its own station on the radio wheel**, next to the game's stations (which are left untouched), with its own icon,
+  or the **album cover** of the song playing (`album_art`).
+- **Through the game's audio**: car speakers, your home radio, the gym, shops (`world_radios`), with distance and
+  rooms like any station.
+- **Song and every artist** on the wheel ("Ana, Bia & Carla").
+- **As loud as the game's stations**: Spotify's loudness is measured and matched, with a limiter, for streamed songs
+  and local files alike.
+- **Spotify follows the radio**: tune in and it plays; switch station, open the pause menu or close the game and it
+  pauses. While the game runs it is heard only through the game, and its volume comes back when you quit, even after
+  a crash.
+- **People dance to the beat** of the song playing.
+- **Controller shortcuts**: hold d-pad left and press B (next), X (previous) or Y (pause / resume).
+- **Safe by design**: no internet access, no telemetry, no login, no Spotify credentials, no admin rights.
+
+## Requirements
+
+- **Windows 11** (Windows 10 is untested).
+- **GTA VI build 1.0.2.1** with a loader for `.asi` plugins: VODKA (tested with 0.7.5); larp and other `.asi`
+  loaders are untested. Any other game build is detected and left alone.
+- The **Spotify desktop app** (Free or Premium), not the web player.
+- A controller is optional (Xbox-compatible or DualSense).
 
 ## Configuration
 
-Everything lives in `tropicalia-fm.toml` next to the `.asi`. The [shipped file](examples/tropicalia-fm.toml)
+Everything lives in `tropicalia-fm.toml` next to the `.asi`; the shipped file is ready to use. The [shipped file](examples/tropicalia-fm.toml)
 documents every setting. A missing file, a typo or an out-of-range value never stops the game: that value uses its
 default, and the reason is written to `tropicalia-fm.log`.
 
@@ -102,7 +91,7 @@ default, and the reason is written to `tropicalia-fm.log`.
 | --- | --- | --- | --- |
 | `[station]` | `world_radios` | `false` (`true` in the shipped file) | Radios in the world (home, gym, shops) play your music too |
 | | `label` | `"Tropicalia FM"` | The station's name on the wheel (accented letters may not show in the game's font) |
-| `[playback]` | `exclusive` | `false` (`true` in the shipped file) | Exclusive game playback (experimental) |
+| `[playback]` | `exclusive` | `false` (`true` in the shipped file) | Spotify follows the radio and is heard only through the game |
 | | `pause_on_start` | `true` | Without exclusive playback: pause a Spotify that is playing when the game starts |
 | | `manual_play` | `"pause"` | Exclusive mode: Spotify started by hand while the station is off is paused again, or `"release"`d to the desktop |
 | | `leave_grace_ms` | `2000` | How long the station may be silent (scrolling the wheel) before Spotify pauses |
@@ -116,21 +105,17 @@ default, and the reason is written to `tropicalia-fm.log`.
 | `[controls]` | `controller` | `true` | Controller shortcuts |
 
 
-### Exclusive game playback
+### How playback follows the radio (`exclusive = true`)
 
-With `exclusive = true`:
-
-1. Open Spotify, choose a playlist and its first track, pause it, minimize Spotify.
-2. Start the game and select the station: the music starts, through the game only.
-3. Switch station: it pauses (after `leave_grace_ms`, so scrolling past the station doesn't). Pause the game: it
-   pauses. Come back: it plays.
-4. Press play in Spotify while the station is off: it is paused again (`manual_play = "pause"`), or handed back to the
+1. Select the station: Spotify plays, through the game only.
+2. Switch station, or open the pause menu: it pauses after `leave_grace_ms` (so scrolling past the station does not).
+   Come back and it plays again.
+3. Press play in Spotify while the station is off: it is paused again (`manual_play = "pause"`), or handed back to the
    desktop at its normal volume (`"release"`).
-5. Close the game: Spotify is paused and its volume restored only once it is seen paused. If the game crashes, a
-   small helper process left behind by the plugin does the same as soon as the game is gone.
+4. Close the game: Spotify is paused and its volume put back. If the game crashes, a small helper left behind by the
+   plugin does the same as soon as the game is gone.
 
-The game's pause menu is not detected directly yet; the plugin relies on the game stopping the station's streams in
-the pause menu, which is still to be confirmed in game. See [docs/architecture.md](docs/architecture.md).
+With `exclusive = false` Spotify stays a desktop app whenever the station is not playing it.
 
 ## Controls
 
@@ -140,7 +125,8 @@ the pause menu, which is still to be confirmed in game. See [docs/architecture.m
 | Previous track | Hold d-pad left + **X** (Square) | Media key *Previous track* |
 | Pause / resume | Hold d-pad left + **Y** (Triangle) | Media key *Play/Pause* |
 
-Shortcuts only act while the game plays the station, and only while the game window is in front. Custom keyboard
+Shortcuts only act while the game plays the station, and only while the game window is in front. Like Spotify's own
+button, *previous* first goes back to the start of the song when it has played for more than a few seconds. Custom keyboard
 shortcuts are on the [roadmap](ROADMAP.md).
 
 ## Troubleshooting
@@ -149,11 +135,10 @@ shortcuts are on the [roadmap](ROADMAP.md).
   on any build other than 1.0.2.1 the plugin changes nothing.
 - **Silence on the station**: is Spotify the desktop app, and running? The log's `playback:` lines show what the
   plugin sees (`Spotify NotRunning` otherwise), and a `capture:` line says whether Spotify's audio could be captured.
-- **Too quiet / too loud**: keep Spotify's volume slider at 100 % and its *Normalize volume* on (level *Normal*). The
-  normalizer corrects up to `max_boost_db`; the log's `stats:` line (once a minute) shows the measured level and the gain.
+- **Too quiet / too loud**: keep Spotify's own volume at 100 %. The log's `stats:` line (once a minute) shows the
+  measured level and the gain; `gain_db` adds a fixed amount.
 - **Spotify plays on the desktop after closing the game**: with `exclusive = true` this should not happen; please
-  open an issue with the log. Without it (`exclusive = false`), Spotify belongs to the desktop whenever the station is not playing it: that is
-  expected.
+  open an issue with the log. With `exclusive = false` it is expected.
 - **Antivirus or microphone prompt**: capturing Spotify's audio uses Windows' per-app loopback, which some antivirus
   products report as microphone access. No audio leaves your PC.
 - **Something else**: [open a bug report](../../issues/new?template=bug_report.yml) with `tropicalia-fm.log`
@@ -188,13 +173,13 @@ CI does the same on every push (fmt, clippy, tests, release build, SHA-256, buil
 ## Known limitations
 
 - Only GTA VI build 1.0.2.1 is supported; every address is specific to it.
-- The station's wheel label is fixed for 0.1.0; a configurable label is on the roadmap.
-- The pause menu is inferred from the game stopping the station's streams, not detected directly.
-- Custom keyboard shortcuts are not implemented yet; media keys work.
-- Validated on one setup only (the reference one); see [PROJECT_STATUS.md](PROJECT_STATUS.md) for what was not tested.
+- Accented letters in the station's name may not show in the game's font.
+- Custom keyboard shortcuts are not there yet; media keys work.
+- Tested on one setup (above); [PROJECT_STATUS.md](PROJECT_STATUS.md) lists what was and was not tested.
 
 ## License and credits
 
 MIT, see [LICENSE](LICENSE). Dependencies and their licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 Spotify is a trademark of Spotify AB. Grand Theft Auto is a trademark of Take-Two Interactive. No game files, music or
-third-party artwork are distributed.
+third-party artwork are distributed; the screenshots are captures of the game and show album covers as Spotify
+provides them.
