@@ -126,8 +126,7 @@ Com `exclusive = false` o Spotify continua um app do desktop sempre que a estaç
 | Pausar / retomar | Segure direcional esquerdo + **Y** (Triângulo) | Tecla de mídia *Play/Pause* |
 
 Os atalhos só agem enquanto o jogo toca a estação e a janela do jogo está em primeiro plano. Como o botão do próprio
-Spotify, *anterior* primeiro volta ao começo da música quando ela já tocou por alguns segundos. Atalhos de teclado
-configuráveis estão no [roadmap](ROADMAP.md).
+Spotify, *anterior* primeiro volta ao começo da música quando ela já tocou por alguns segundos.
 
 ## Solução de problemas
 
@@ -174,7 +173,6 @@ O CI faz o mesmo a cada push (fmt, clippy, testes, build de release, SHA-256, re
 
 - Só a build 1.0.2.1 do GTA VI é suportada; todos os endereços são específicos dela.
 - Letras acentuadas no nome da estação podem não aparecer na fonte do jogo.
-- Atalhos de teclado configuráveis ainda não existem; as teclas de mídia funcionam.
 - Testada em uma única configuração (acima); o [PROJECT_STATUS.md](PROJECT_STATUS.md) lista o que foi e o que não foi
   testado.
 

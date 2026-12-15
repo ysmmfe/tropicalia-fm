@@ -126,8 +126,7 @@ With `exclusive = false` Spotify stays a desktop app whenever the station is not
 | Pause / resume | Hold d-pad left + **Y** (Triangle) | Media key *Play/Pause* |
 
 Shortcuts only act while the game plays the station, and only while the game window is in front. Like Spotify's own
-button, *previous* first goes back to the start of the song when it has played for more than a few seconds. Custom keyboard
-shortcuts are on the [roadmap](ROADMAP.md).
+button, *previous* first goes back to the start of the song when it has played for more than a few seconds.
 
 ## Troubleshooting
 
@@ -174,7 +173,6 @@ CI does the same on every push (fmt, clippy, tests, release build, SHA-256, buil
 
 - Only GTA VI build 1.0.2.1 is supported; every address is specific to it.
 - Accented letters in the station's name may not show in the game's font.
-- Custom keyboard shortcuts are not there yet; media keys work.
 - Tested on one setup (above); [PROJECT_STATUS.md](PROJECT_STATUS.md) lists what was and was not tested.
 
 ## License and credits
