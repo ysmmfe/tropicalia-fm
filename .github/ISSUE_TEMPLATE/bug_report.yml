@@ -9,7 +9,7 @@ body:
         Never attach game files, memory dumps or anything with passwords.
   - type: input
     id: version
-    attributes: { label: Tropicália FM version, placeholder: "0.1.0-rc.3" }
+    attributes: { label: Tropicália FM version, placeholder: "0.1.0" }
     validations: { required: true }
   - type: input
     id: runtime

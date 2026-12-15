@@ -15,9 +15,8 @@
   <a href="PROJECT_STATUS.md">Project status</a>
 </p>
 
-> **Status: experimental test build (0.1.0-rc.3), not yet validated in game.** Everything below is implemented and
-> unit-tested, but none of it has been confirmed in the game yet; [PROJECT_STATUS.md](PROJECT_STATUS.md) says what has
-> been checked and how.
+> **Status: 0.1.0, validated in game on the reference setup** (Windows 11, GTA VI 1.0.2.1, VODKA 0.7.5, Spotify
+> Desktop, controller). [PROJECT_STATUS.md](PROJECT_STATUS.md) says what was checked and how, and what was not.
 >
 > Tropicália FM is an independent fan project. It is not affiliated with, endorsed by or sponsored by Rockstar
 > Games, Take-Two Interactive or Spotify.
@@ -69,7 +68,7 @@ radio playing it, and a short clip of exclusive playback (select, switch, pause,
 
 | Runtime / loader | Status |
 | --- | --- |
-| VODKA | Reference environment; validation pending |
+| VODKA | Reference environment; validated with 0.7.5 |
 | larp | Not tested by this project |
 | VISE / ViceASI loaders | Not tested by this project |
 
@@ -192,7 +191,7 @@ CI does the same on every push (fmt, clippy, tests, release build, SHA-256, buil
 - The station's wheel label is fixed for 0.1.0; a configurable label is on the roadmap.
 - The pause menu is inferred from the game stopping the station's streams, not detected directly.
 - Custom keyboard shortcuts are not implemented yet; media keys work.
-- Nothing has been validated in game yet: see [PROJECT_STATUS.md](PROJECT_STATUS.md).
+- Validated on one setup only (the reference one); see [PROJECT_STATUS.md](PROJECT_STATUS.md) for what was not tested.
 
 ## License and credits
 

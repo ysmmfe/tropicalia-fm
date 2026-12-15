@@ -15,9 +15,8 @@
   <a href="PROJECT_STATUS.md">Status do projeto</a>
 </p>
 
-> **Status: build de teste experimental (0.1.0-rc.3), ainda não validada no jogo.** Tudo abaixo está implementado e
-> coberto por testes unitários, mas nada foi confirmado dentro do jogo ainda; o [PROJECT_STATUS.md](PROJECT_STATUS.md)
-> diz o que foi verificado e como.
+> **Status: 0.1.0, validada no jogo na configuração de referência** (Windows 11, GTA VI 1.0.2.1, VODKA 0.7.5,
+> Spotify Desktop, controle). O [PROJECT_STATUS.md](PROJECT_STATUS.md) diz o que foi verificado, como, e o que não foi.
 >
 > A Tropicália FM é um projeto independente de fã. Não tem afiliação, endosso nem patrocínio da Rockstar Games, da
 > Take-Two Interactive ou do Spotify.
@@ -70,7 +69,7 @@ está em [docs/media-checklist.md](docs/media-checklist.md).
 
 | Runtime / loader | Situação |
 | --- | --- |
-| VODKA | Ambiente de referência; validação pendente |
+| VODKA | Ambiente de referência; validado com a 0.7.5 |
 | larp | Não testado por este projeto |
 | Loaders VISE / ViceASI | Não testados por este projeto |
 
@@ -194,7 +193,7 @@ O CI faz o mesmo a cada push (fmt, clippy, testes, build de release, SHA-256, re
 - O nome da estação na roda é fixo na 0.1.0; um nome configurável está no roadmap.
 - O menu de pausa é inferido pelo jogo parar os streams da estação, não detectado diretamente.
 - Atalhos de teclado configuráveis ainda não existem; as teclas de mídia funcionam.
-- Nada foi validado no jogo ainda: veja o [PROJECT_STATUS.md](PROJECT_STATUS.md).
+- Validado em uma única configuração (a de referência); o [PROJECT_STATUS.md](PROJECT_STATUS.md) lista o que não foi testado.
 
 ## Licença e créditos
 

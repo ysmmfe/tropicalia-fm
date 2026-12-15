@@ -4,26 +4,29 @@ Last updated: 2026-12-15.
 
 ## Summary
 
-Tropicália FM 0.1.0-rc.2 is an experimental test build of a plugin written from scratch. Every feature of 0.1.0 is
-implemented and covered by unit tests and the Windows CI build, and a first in-game session on the reference setup (VODKA 0.7.5) went
-well (see issue #1); the remaining critical rows of `docs/testing/manual-test-matrix.md` are next.
+Tropicália FM 0.1.0 is the first stable release of a plugin written from scratch. Every feature is implemented,
+covered by unit tests and the Windows CI build, and was validated in game on the reference setup (Windows 11, GTA VI
+1.0.2.1, VODKA 0.7.5, Spotify Desktop, controller) over three sessions with 0.1.0-rc.2 and rc.3, reported in issue #1.
 
 ## State by area
 
-| Area | Implemented | Automated evidence | In game |
+| Area | Implemented | Automated evidence | In game (reference setup) |
 | --- | --- | --- | --- |
-| Settings file (`tropicalia-fm.toml`) | yes | core tests (parsing, ranges, typos, shipped example) | not validated |
-| Game build identification (1.0.2.1) | yes | plugin tests, Windows memory test | found inside VODKA 0.7.5 (1 session) |
-| Station on the wheel, label | yes | layout tests of the station copy | seen in game (1 session) |
-| Spotify audio through the game | yes | core route tests (ring, blocks, carrier change) | heard in a vehicle, 0 underruns (1 session) |
-| Loudness normalizer and limiter | yes | core tests against BS.1770 reference values | similar to native stations (1 session) |
-| Exclusive and classic playback | yes | state-machine simulations and fuzz test | exclusive: plays on tune-in, pauses on leaving and on exit (1 session) |
-| Volume file and exit guard | yes | file format tests | volume back to 100 % after closing the game (1 session) |
-| Song title and artist on our station only | yes | key scheme and decision tests | not validated |
-| Every artist of the song (Spotify's now-playing bar) | yes | link-matching tests | not validated |
-| Controller shortcuts (Xbox, DualSense) | yes | combo and report-parsing tests | play/pause works (1 session); next/previous not yet |
-| Station icon on the wheel, album cover as the icon | yes | crop and fingerprint tests; Windows decode test | both seen in game (1 session) |
-| Dancing to the beat | yes | beat tracker tests (tempo and phase), beat offset test | not validated |
+| Settings file (`tropicalia-fm.toml`) | yes | core tests (parsing, ranges, typos, shipped example) | shipped file works; error handling (C-03) not run |
+| Game build identification (1.0.2.1) | yes | plugin tests, Windows memory test | validated (inside VODKA 0.7.5) |
+| Station on the wheel, label | yes | layout tests of the station copy | validated |
+| Spotify audio through the game, world radios | yes | core route tests (ring, blocks, carrier change) | validated (vehicle and world radios; 0 underruns) |
+| Loudness normalizer and limiter | yes | core tests against BS.1770 reference values | validated (similar to native stations) |
+| Exclusive playback | yes | state-machine simulations and fuzz test | validated (tune in, switch station, pause menu, exit) |
+| Classic playback (`exclusive = false`) | yes | state-machine simulations | not run |
+| Volume file and exit guard | yes | file format tests | validated (volume back to 100 % after exit) |
+| Song title and every artist on our station only | yes | key scheme, decision and link-matching tests | validated |
+| Controller shortcuts (Xbox, DualSense) | yes | combo and report-parsing tests | validated (next, previous, play/pause) |
+| Station icon, album cover as the icon | yes | crop and fingerprint tests; Windows decode test | validated |
+| Dancing to the beat | yes | beat tracker tests (tempo and phase), beat offset test | validated |
+
+Not run in game: settings errors (C-03), classic mode, output device change (R-05, issue #6), long sessions (C-02),
+a crash during play. These are tracked for 0.1.x.
 
 "Validated" in this project means tested by a person in the game on the reference setup (Windows 11, game build
 1.0.2.1, VODKA loader, Spotify Desktop). Unit tests and simulations are reported as such.
@@ -31,7 +34,7 @@ well (see issue #1); the remaining critical rows of `docs/testing/manual-test-ma
 ## Test results (CI, Windows x64 MSVC)
 
 - Core: 53 tests pass (Linux and Windows).
-- Plugin: 18 tests pass on Linux; the Windows run adds the decode and memory tests (CI).
+- Plugin: 23 tests pass on Windows (18 of them also on Linux).
 - fmt and clippy with `-D warnings` clean on the whole workspace.
 
 ## Decisions
@@ -57,7 +60,6 @@ well (see issue #1); the remaining critical rows of `docs/testing/manual-test-ma
 
 ## Next tasks
 
-1. In-game run of the critical rows of the manual test matrix on 0.1.0-rc.2.
-2. Fix what it finds; tune the normalizer from real logs.
-3. Stable 0.1.0 once every critical row passes.
-4. Then: keyboard shortcuts (ROADMAP.md).
+1. Publish 0.1.0 (tag `v0.1.0`).
+2. Run the rows not yet run in game (above) and fix what they find in 0.1.x.
+3. Then the roadmap's next items, starting with keyboard shortcuts (issue #4).

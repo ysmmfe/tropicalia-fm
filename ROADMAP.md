@@ -2,7 +2,7 @@
 
 Stability of the MVP comes first: nothing below the line starts before 0.1.0 is validated in game.
 
-## 0.1.0 (MVP) - experimental build out, in-game validation pending
+## 0.1.0 (MVP) - released
 
 - [x] Independent repository, reproducible build, CI with fmt/clippy/tests, packaged `.asi` with SHA-256
 - [x] Station on the wheel with a configurable name
@@ -13,10 +13,11 @@ Stability of the MVP comes first: nothing below the line starts before 0.1.0 is 
 - [x] Own station icon; album cover as the icon (`album_art`)
 - [x] People on foot dance to the station's beat
 - [x] Controller shortcuts (Xbox-compatible pads, DualSense)
-- [x] Experimental release 0.1.0-rc.2
-- [ ] In-game validation of the critical rows in `docs/testing/manual-test-matrix.md`
-- [ ] Tune the normalizer from real session logs
-- [ ] Direct pause-menu detection (if stream inactivity proves unreliable)
+- [x] Experimental releases 0.1.0-rc.2 and rc.3
+- [x] In-game validation on the reference setup (issue #1)
+- [x] Normalizer checked against real session logs (close to native stations)
+- [x] Pause menu: stream inactivity proved enough, no direct signal needed
+- [x] Stable release 0.1.0
 
 ## After 0.1.0 (to investigate, in this order)
 

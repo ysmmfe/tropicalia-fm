@@ -4,6 +4,12 @@ All notable changes. Versions follow SemVer; `-rc.N` versions are experimental p
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
+First stable release: 0.1.0-rc.3 validated in game on the reference setup (Windows 11, GTA VI 1.0.2.1, VODKA 0.7.5,
+Spotify Desktop, controller); see issue #1 and PROJECT_STATUS.md. No code changes since rc.3. Everything added in
+rc.1 to rc.3 is in this release.
+
 ## [0.1.0-rc.3] - 2026-12-15
 
 Fixes from the first in-game sessions on rc.2.
