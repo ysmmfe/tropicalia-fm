@@ -61,7 +61,7 @@ Spotify.exe --(WASAPI process loopback, capture.rs)--> x 1/LOW compensation --> 
 
 While the station plays, Spotify's own Windows session volume is set very low (about -80 dB). The process-loopback
 tap carries the signal after that volume, in floating point, so multiplying it back recovers it exactly, while the
-desktop hears nothing (to be confirmed on the reference PC: test A-01). The original volume is written to a file
+desktop hears nothing (confirmed in game on the reference PC). The original volume is written to a file
 *before* lowering, and an exit-guard helper process restores it when the game exits, even after a crash.
 
 ### Why a measured normalizer (low volume)
@@ -117,11 +117,11 @@ see it paused before it restores the volume.
 
 ### The pause menu
 
-No direct pause-menu signal is known for this build yet. The plugin observes whether the game keeps running the
-station's streams. That they stop in the pause menu is an assumption that has **not been verified yet** (manual test P-03 checks it); if it does not hold, the pause menu needs the direct signal
-below. When the streams stop, the plugin treats it like leaving the station (with the grace). `Observation::game_paused` exists so a direct signal can be added without touching the state machine: when it
-is `Some(true)` playback pauses immediately. Finding that signal needs reverse engineering in the running game and is
-tracked as an issue. Stream inactivity is *not* assumed to mean "paused": it is treated as "not listening".
+No direct pause-menu signal is used. The plugin observes whether the game keeps running the station's streams; the
+game stops them in the pause menu (checked in game on 0.1.0, test P-03), so the pause menu is handled like leaving
+the station: Spotify pauses once `leave_grace_ms` has passed, and plays again on return. `Observation::game_paused`
+exists so a direct signal could be added without touching the state machine: when it is `Some(true)` playback pauses
+immediately. Stream inactivity is *not* assumed to mean "paused": it is treated as "not listening".
 
 ## Settings
 

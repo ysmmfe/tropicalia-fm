@@ -42,7 +42,8 @@ Captures from the game on the setup above, from a recording by the project's tes
 
 That's it. If you used another plugin that adds a Spotify station, delete it first, or you will get two stations.
 
-**Uninstall**: with the game closed, delete the `tropicalia-fm` files from the `mods` folder.
+**Uninstall**: with the game closed, delete the `tropicalia-fm` files from the `mods` folder. If a
+`tropicalia-fm-volume.txt` is there, start and close the game once first: it holds Spotify's volume to put back.
 
 <details>
 <summary>Check the download is genuine (optional)</summary>

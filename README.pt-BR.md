@@ -42,7 +42,8 @@ Capturas do jogo na configuração acima, tiradas de uma gravação da pessoa qu
 
 Pronto. Se você usava outro plugin que adiciona uma estação do Spotify, apague-o antes, senão aparecem duas estações.
 
-**Desinstalar**: com o jogo fechado, apague os arquivos `tropicalia-fm` da pasta `mods`.
+**Desinstalar**: com o jogo fechado, apague os arquivos `tropicalia-fm` da pasta `mods`. Se existir um
+`tropicalia-fm-volume.txt`, abra e feche o jogo uma vez antes: ele guarda o volume do Spotify a ser devolvido.
 
 <details>
 <summary>Conferir se o download é autêntico (opcional)</summary>
