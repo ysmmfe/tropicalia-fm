@@ -10,9 +10,8 @@ Experimental test build. Implemented and unit-tested; **not yet validated in gam
 published.
 
 ### Changed
-- Release package: `tropicalia-fm-<version>.zip` with a `mods` folder ready to copy, `LEIA-ME.txt` (install and
-  how to verify on Windows) and `CHECKSUMS.txt` of its files; the release page lists the SHA-256 codes apart from
-  the zip.
+- Release package: `tropicalia-fm-<version>.zip` holds only a `mods` folder (`tropicalia-fm.asi`,
+  `tropicalia-fm.toml`) ready to copy; `SHA256SUMS.txt` is published next to it on the release page.
 
 ### Added
 - The station's own icon on the radio wheel (`assets/icon.png`), drawn into the wheel through the game's texture

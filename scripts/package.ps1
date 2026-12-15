@@ -1,4 +1,4 @@
-# Packs the release build: the .asi, the documented settings file, licences and docs, a zip of them, SHA-256 sums
+# Packs the release build: a zip with the .asi and the documented settings file, SHA-256 sums
 # and a build report.
 param(
     [Parameter(Mandatory)] [string] $Target,
@@ -11,7 +11,7 @@ $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select
 $dll = "target/$Target/release/tropicalia_fm.dll"
 if (!(Test-Path -LiteralPath $dll -PathType Leaf)) { throw "not built: $dll" }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-# tropicalia-fm-<version>.zip: a "mods" folder ready to copy into the game's, the install / verify guide, licences
+# tropicalia-fm-<version>.zip: only a "mods" folder with the plugin and its settings, ready to copy into the game's
 $name = "tropicalia-fm-$version"
 $stage = Join-Path $OutDir $name
 $mods = Join-Path $stage 'mods'
@@ -19,18 +19,6 @@ New-Item -ItemType Directory -Force -Path $mods | Out-Null
 Copy-Item -LiteralPath $dll -Destination (Join-Path $OutDir 'tropicalia-fm.asi')
 Copy-Item -LiteralPath $dll -Destination (Join-Path $mods 'tropicalia-fm.asi')
 Copy-Item -LiteralPath 'examples/tropicalia-fm.toml' -Destination $mods
-(Get-Content -Raw -Encoding utf8 'packaging/LEIA-ME.txt').Replace('{VERSION}', $version) |
-    Set-Content -Path (Join-Path $stage 'LEIA-ME.txt') -Encoding utf8
-foreach ($f in @('README.md', 'README.pt-BR.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md')) {
-    if (Test-Path -LiteralPath $f) { Copy-Item -LiteralPath $f -Destination $stage }
-}
-# the files inside, for a check after extracting (the release page's SHA256SUMS.txt is the one to trust)
-$root = (Resolve-Path -LiteralPath $stage).Path
-$inner = Get-ChildItem -LiteralPath $root -File -Recurse | Sort-Object FullName | ForEach-Object {
-    $rel = $_.FullName.Substring($root.Length + 1).Replace([char]'/', [char]'\')
-    '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant(), $rel
-}
-$inner | Set-Content -Path (Join-Path $root 'CHECKSUMS.txt') -Encoding ascii
 $zip = Join-Path $OutDir "$name.zip"
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force
 Remove-Item -Recurse -Force -LiteralPath $stage

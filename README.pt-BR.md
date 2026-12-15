@@ -77,13 +77,12 @@ está em [docs/media-checklist.md](docs/media-checklist.md).
 ## Instalação
 
 1. Baixe `tropicalia-fm-<versão>.zip` em [Releases](../../releases).
-2. **Verifique** com o `SHA256SUMS.txt` publicado na mesma página da release (não o de dentro do zip): no
+2. **Verifique** com o `SHA256SUMS.txt` publicado ao lado dele na página da release: no
    PowerShell, `Get-FileHash .\tropicalia-fm-<versão>.zip -Algorithm SHA256` (ou
    `certutil -hashfile tropicalia-fm-<versão>.zip SHA256`) tem que mostrar o código da linha do zip. Se for
    diferente, apague o arquivo. O `BUILD-REPORT.md` da release diz de qual commit ele saiu e quais testes passaram.
 3. Extraia e, com o jogo fechado, copie o conteúdo da pasta **`mods`** do zip (`tropicalia-fm.asi` e
-   `tropicalia-fm.toml`) para a pasta `mods` do jogo (onde o carregador lê os `.asi`). O `LEIA-ME.txt` do zip repete
-   estes passos.
+   `tropicalia-fm.toml`) para a pasta `mods` do jogo (onde o carregador lê os `.asi`).
    - Se você usa outro plugin que adiciona uma estação do Spotify, **remova-o** antes: os dois disputariam o mesmo
      espaço na roda.
 4. Abra o Spotify, escolha uma playlist e pause (com a reprodução exclusiva ele é pausado automaticamente).

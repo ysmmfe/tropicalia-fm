@@ -76,13 +76,12 @@ radio playing it, and a short clip of exclusive playback (select, switch, pause,
 ## Install
 
 1. Download `tropicalia-fm-<version>.zip` from [Releases](../../releases).
-2. **Verify it** against the `SHA256SUMS.txt` published on the same release page (not the one inside the zip):
+2. **Verify it** against the `SHA256SUMS.txt` published next to it on the release page:
    in PowerShell, `Get-FileHash .\tropicalia-fm-<version>.zip -Algorithm SHA256` (or
    `certutil -hashfile tropicalia-fm-<version>.zip SHA256`) must print the code on the zip's line. If it differs,
    delete the file. The release's `BUILD-REPORT.md` names the commit it was built from and the tests that passed.
 3. Extract it and, with the game closed, copy the contents of its **`mods`** folder (`tropicalia-fm.asi` and
-   `tropicalia-fm.toml`) into the game's `mods` folder (where your loader reads `.asi` files). `LEIA-ME.txt` in the
-   zip repeats these steps.
+   `tropicalia-fm.toml`) into the game's `mods` folder (where your loader reads `.asi` files).
    - If you use another plugin that adds a Spotify station, **remove it** first: two of them would fight over the
      same wheel slot.
 4. Open Spotify, pick a playlist, then pause it (with exclusive playback it is paused for you anyway).
