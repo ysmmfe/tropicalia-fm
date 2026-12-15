@@ -18,7 +18,7 @@ well (see issue #1); the remaining critical rows of `docs/testing/manual-test-ma
 | Spotify audio through the game | yes | core route tests (ring, blocks, carrier change) | heard in a vehicle, 0 underruns (1 session) |
 | Loudness normalizer and limiter | yes | core tests against BS.1770 reference values | similar to native stations (1 session) |
 | Exclusive and classic playback | yes | state-machine simulations and fuzz test | exclusive: plays on tune-in, pauses on leaving and on exit (1 session) |
-| Volume file and exit guard | yes | file format tests | not validated |
+| Volume file and exit guard | yes | file format tests | volume back to 100 % after closing the game (1 session) |
 | Song title and artist on our station only | yes | key scheme and decision tests | not validated |
 | Every artist of the song (Spotify's now-playing bar) | yes | link-matching tests | not validated |
 | Controller shortcuts (Xbox, DualSense) | yes | combo and report-parsing tests | play/pause works (1 session); next/previous not yet |
