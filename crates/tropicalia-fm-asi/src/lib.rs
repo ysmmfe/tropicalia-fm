@@ -53,12 +53,14 @@ fn start() {
     // the runtime maps the game image some time after the loader runs us: wait for it
     let t0 = std::time::Instant::now();
     let mut last = String::new();
+    logging::info("game: looking for the game image");
     let image = loop {
         match game::locate() {
             Ok(image) => break image,
             Err(why) => {
-                if why != last {
-                    logging::info(&format!("game: {why}"));
+                // the runtime maps the image a moment after loading us: a miss is only news after a while
+                if t0.elapsed().as_secs() >= 30 && why != last {
+                    logging::info(&format!("game: still looking: {why}"));
                     last = why;
                 }
                 if t0.elapsed().as_secs() > 600 {
