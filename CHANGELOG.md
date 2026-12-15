@@ -4,6 +4,16 @@ All notable changes. Versions follow SemVer; `-rc.N` versions are experimental p
 
 ## [Unreleased]
 
+## [0.1.0-rc.3] - 2026-12-15
+
+Fixes from the first in-game sessions on rc.2.
+
+### Fixed
+- After a skip on the controller (B / X), the wheel showed the new song up to a second late: the song is now looked
+  at every 150 ms for a few seconds after a skip.
+- The log no longer says "no supported build" while the game runtime is still mapping the game at start-up.
+
+
 ## [0.1.0-rc.2] - 2026-12-14
 
 Experimental test build. Implemented and unit-tested; **not yet validated in game**. Supersedes rc.1, which was never

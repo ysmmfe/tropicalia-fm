@@ -15,7 +15,7 @@
   <a href="PROJECT_STATUS.md">Project status</a>
 </p>
 
-> **Status: experimental test build (0.1.0-rc.2), not yet validated in game.** Everything below is implemented and
+> **Status: experimental test build (0.1.0-rc.3), not yet validated in game.** Everything below is implemented and
 > unit-tested, but none of it has been confirmed in the game yet; [PROJECT_STATUS.md](PROJECT_STATUS.md) says what has
 > been checked and how.
 >

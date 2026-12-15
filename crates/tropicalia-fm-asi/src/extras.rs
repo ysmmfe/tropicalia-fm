@@ -18,6 +18,10 @@ use tropicalia_fm_core::config::Config;
 
 const TICK: Duration = Duration::from_millis(100);
 const TRACK_EVERY: Duration = Duration::from_secs(1);
+/// Right after a skip from the controller the song is looked at this often, for `FAST_FOR`, so the wheel follows
+/// within a fraction of a second instead of up to a second later.
+const TRACK_FAST_EVERY: Duration = Duration::from_millis(150);
+const FAST_FOR: Duration = Duration::from_secs(4);
 /// After a song change, the cover is asked for at these times (ms): Spotify updates the picture some time after the
 /// title, so a picture equal to the last song's is taken as final only at the end.
 const COVER_TRIES_MS: [u64; 9] = [0, 400, 800, 1200, 1600, 2000, 3000, 4500, 6000];
@@ -69,6 +73,8 @@ struct Extras {
     artists: Artists,
     song: Option<Song>,
     last_track: Instant,
+    /// Until when the song is looked at often (after a skip).
+    fast_until: Option<Instant>,
     /// The fingerprint of the last song's cover bytes (None: it had none).
     last_cover: Option<u64>,
 }
@@ -101,6 +107,7 @@ pub fn spawn(cfg: &Config, radio: Radio, icon_row: bool) {
             artists: Artists::new(),
             song: None,
             last_track: Instant::now() - TRACK_EVERY,
+            fast_until: None,
             last_cover: None,
         };
         loop {
@@ -122,7 +129,11 @@ impl Extras {
         if text {
             crate::songtext::set_music(SHARED.feeding.load(Ordering::Relaxed));
         }
-        if spotify && (text || self.album_art) && self.last_track.elapsed() >= TRACK_EVERY {
+        let every = match self.fast_until {
+            Some(t) if Instant::now() < t => TRACK_FAST_EVERY,
+            _ => TRACK_EVERY,
+        };
+        if spotify && (text || self.album_art) && self.last_track.elapsed() >= every {
             self.last_track = Instant::now();
             self.poll_track(text);
         }
@@ -151,6 +162,7 @@ impl Extras {
             crate::songtext::set_song(&t.title, &t.artist);
         }
         info(&format!("song: {} / {} ({})", t.title, t.artist, t.album));
+        self.fast_until = None; // the skip has shown up
         self.song =
             Some(Song { track: t, since: Instant::now(), cover_try: 0, cover_done: false, artists_done: false });
     }
@@ -222,6 +234,9 @@ impl Extras {
                 Action::Previous => self.media.previous(),
                 Action::PlayPause => self.media.toggle(),
             };
+            if ok && a != Action::PlayPause {
+                self.fast_until = Some(Instant::now() + FAST_FOR);
+            }
             info(&format!("controls: {a:?}{}", if ok { "" } else { " (Spotify did not take it)" }));
         }
     }
