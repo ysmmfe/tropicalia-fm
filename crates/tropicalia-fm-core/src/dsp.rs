@@ -21,6 +21,12 @@
 
 /// Loudness window (time constant of the exponential integration).
 pub const WINDOW_S: f32 = 8.0;
+/// The range of the player's own volume for the station, in dB.
+pub const USER_MIN_DB: f32 = -30.0;
+pub const USER_MAX_DB: f32 = 6.0;
+/// The volume changes over about this long, so a key press is not a click.
+const USER_EASE_S: f32 = 0.05;
+
 /// Measurement gate: blocks under this are not measured and freeze the gain.
 pub const GATE_LUFS: f32 = -50.0;
 /// No gain change while the measurement is this close to the target.
@@ -186,6 +192,10 @@ pub struct Processor {
     up_step: f32,
     down_step: f32,
     fixed: f32,
+    /// the player's own volume for the station: where it is and where it is going (linear), eased in 50 ms
+    user: f32,
+    user_target: f32,
+    user_k: f32,
     ceiling: f32,
     env: f32,
     release: f32,
@@ -202,11 +212,21 @@ impl Processor {
             up_step: UP_DB_PER_S / s.sample_rate,
             down_step: DOWN_DB_PER_S / s.sample_rate,
             fixed: db_to_lin(s.gain_db),
+            user: 1.0,
+            user_target: 1.0,
+            user_k: 1.0 - (-1.0 / (USER_EASE_S * s.sample_rate)).exp(),
             ceiling: db_to_lin(CEILING_DBFS),
             env: 0.0,
             release: (-1.0 / (LIMITER_RELEASE_S * s.sample_rate)).exp(),
             limited: 0,
         }
+    }
+
+    /// The player's own volume for the station, in dB (clamped to `USER_MIN_DB..=USER_MAX_DB`). It comes after the
+    /// normalizer, so it moves the level the normalizer settled on, and before the limiter, so it can never clip.
+    pub fn set_user_db(&mut self, db: f32) {
+        let db = if db.is_finite() { db.clamp(USER_MIN_DB, USER_MAX_DB) } else { 0.0 };
+        self.user_target = db_to_lin(db);
     }
 
     pub fn settings(&self) -> &Settings {
@@ -241,7 +261,13 @@ impl Processor {
                 self.norm_db = (self.norm_db - self.down_step).max(self.want_db);
             }
         }
-        let g = self.fixed * if self.norm_db == 0.0 { 1.0 } else { db_to_lin(self.norm_db) };
+        if self.user != self.user_target {
+            self.user += (self.user_target - self.user) * self.user_k;
+            if (self.user - self.user_target).abs() < 1e-5 {
+                self.user = self.user_target;
+            }
+        }
+        let g = self.fixed * self.user * if self.norm_db == 0.0 { 1.0 } else { db_to_lin(self.norm_db) };
         let (mut a, mut b) = (*l * g, *r * g);
         if self.s.limiter {
             let peak = a.abs().max(b.abs());
@@ -440,6 +466,30 @@ mod tests {
         }
         // 256 frames at UP_DB_PER_S
         assert!(worst <= UP_DB_PER_S * 256.0 / FS + 1e-4, "{worst}");
+    }
+
+    #[test]
+    fn the_players_volume_eases_in_and_is_clamped() {
+        let mut p = Processor::new(Settings { normalize: false, limiter: false, ..settings() });
+        p.set_user_db(-6.0);
+        let (mut l, mut r) = (0.5f32, 0.5f32);
+        p.frame(&mut l, &mut r);
+        assert!(l > 0.49, "no jump on the first sample: {l}");
+        for _ in 0..(FS as usize / 2) {
+            l = 0.5;
+            r = 0.5;
+            p.frame(&mut l, &mut r);
+        }
+        assert!((l - 0.5 * db_to_lin(-6.0)).abs() < 1e-3, "{l}");
+        p.set_user_db(99.0);
+        for _ in 0..(FS as usize / 2) {
+            l = 0.1;
+            r = 0.1;
+            p.frame(&mut l, &mut r);
+        }
+        assert!((l - 0.1 * db_to_lin(USER_MAX_DB)).abs() < 1e-3);
+        p.set_user_db(f32::NAN);
+        assert_eq!(p.user_target, 1.0);
     }
 
     #[test]

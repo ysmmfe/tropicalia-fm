@@ -26,6 +26,16 @@ macro_rules! wait {
 }
 pub(crate) use wait;
 
+/// Now, in the media session's clock: 100 ns ticks since 1601 (a Windows FILETIME).
+fn filetime_now() -> i64 {
+    use windows_sys::Win32::Foundation::FILETIME;
+    use windows_sys::Win32::System::SystemInformation::GetSystemTimePreciseAsFileTime;
+    let mut ft = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
+    // SAFETY: fills the struct we pass.
+    unsafe { GetSystemTimePreciseAsFileTime(&mut ft) };
+    ((ft.dwHighDateTime as i64) << 32) | ft.dwLowDateTime as i64
+}
+
 /// The current track, as Spotify publishes it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Track {
@@ -96,6 +106,59 @@ impl Media {
 
     pub fn toggle(&mut self) -> bool {
         self.session().is_some_and(|s| s.TryTogglePlayPauseAsync().is_ok())
+    }
+
+    /// Turn shuffle on or off. Spotify publishes it through the media session; false when it does not take it.
+    pub fn shuffle(&mut self) -> Option<bool> {
+        let s = self.session()?;
+        let now = s.GetPlaybackInfo().ok()?.IsShuffleActive().ok()?.Value().ok()?;
+        s.TryChangeShuffleActiveAsync(!now).ok()?;
+        Some(!now)
+    }
+
+    /// Cycle repeat: off, the playlist, the song, off. Returns the mode asked for.
+    pub fn repeat(&mut self) -> Option<&'static str> {
+        use windows::Media::MediaPlaybackAutoRepeatMode as Mode;
+        let s = self.session()?;
+        let now = s.GetPlaybackInfo().ok()?.AutoRepeatMode().ok()?.Value().ok()?;
+        let (next, name) = if now == Mode::None {
+            (Mode::List, "playlist")
+        } else if now == Mode::List {
+            (Mode::Track, "song")
+        } else {
+            (Mode::None, "off")
+        };
+        s.TryChangeAutoRepeatModeAsync(next).ok()?;
+        Some(name)
+    }
+
+    /// Where the song is and how long it is, in seconds. The session's position is as of its last update, so the
+    /// time since then is added while the song plays.
+    pub fn progress(&mut self) -> Option<(f64, f64)> {
+        let s = self.session()?;
+        let t = s.GetTimelineProperties().ok()?;
+        let end = t.EndTime().ok()?.Duration as f64 / 1e7;
+        let start = t.StartTime().ok()?.Duration as f64 / 1e7;
+        let mut pos = t.Position().ok()?.Duration as f64 / 1e7;
+        if s.GetPlaybackInfo().and_then(|i| i.PlaybackStatus()).is_ok_and(|st| st == Status::Playing) {
+            let updated = t.LastUpdatedTime().ok()?.UniversalTime;
+            let now = filetime_now();
+            if updated > 0 && now > updated {
+                pos += ((now - updated) as f64 / 1e7).min(30.0);
+            }
+        }
+        let len = end - start;
+        (len > 0.0).then_some(((pos - start).clamp(0.0, len), len))
+    }
+
+    /// Jump `delta_s` seconds (negative: back) within the song. False when there is no song length to seek in or
+    /// Spotify does not take it.
+    pub fn seek(&mut self, delta_s: f64) -> bool {
+        let Some((pos, len)) = self.progress() else { return false };
+        let Some(s) = self.session() else { return false };
+        let to = (pos + delta_s).clamp(0.0, (len - 1.0).max(0.0));
+        let start = s.GetTimelineProperties().ok().and_then(|t| t.StartTime().ok()).map_or(0, |t| t.Duration);
+        s.TryChangePlaybackPositionAsync(start + (to * 1e7) as i64).is_ok()
     }
 
     pub fn track(&mut self) -> Option<Track> {

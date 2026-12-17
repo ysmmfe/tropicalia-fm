@@ -9,6 +9,7 @@
 //! Only settings that the plugin actually implements are in the schema. See `examples/tropicalia-fm.toml` for the
 //! documented file shipped with releases.
 
+use crate::keys;
 use std::fmt;
 
 /// File name looked for next to the plugin.
@@ -21,6 +22,7 @@ pub struct Config {
     pub audio: Audio,
     pub interface: Interface,
     pub controls: Controls,
+    pub recap: Recap,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -74,6 +76,8 @@ pub struct Audio {
     pub max_cut_db: f32,
     /// Soft peak limiter at the end of the chain.
     pub prevent_clipping: bool,
+    /// How far one volume key press moves the station's own volume, in dB.
+    pub volume_step_db: f32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -86,6 +90,50 @@ pub struct Interface {
 pub struct Controls {
     /// Controller shortcuts for next / previous track.
     pub controller: bool,
+    /// Keyboard shortcuts (the keys below), only while the game window is in front.
+    pub keyboard: bool,
+    /// The keys, as virtual-key codes; `None` turns a key off.
+    pub keys: Keys,
+    /// How far the seek keys jump, in seconds.
+    pub seek_seconds: u32,
+}
+
+/// One key per action.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Keys {
+    pub next: Option<keys::Vk>,
+    pub previous: Option<keys::Vk>,
+    pub play_pause: Option<keys::Vk>,
+    pub shuffle: Option<keys::Vk>,
+    pub repeat: Option<keys::Vk>,
+    pub seek_forward: Option<keys::Vk>,
+    pub seek_back: Option<keys::Vk>,
+    pub volume_up: Option<keys::Vk>,
+    pub volume_down: Option<keys::Vk>,
+}
+
+impl Default for Keys {
+    /// The numeric keypad as a pad: 4 / 5 / 6 previous, play-pause, next; 7 / 9 seek; 1 / 3 volume; 8 / 2 shuffle,
+    /// repeat. The game does not use the keypad on foot or in a car.
+    fn default() -> Keys {
+        Keys {
+            previous: Some(0x64),
+            play_pause: Some(0x65),
+            next: Some(0x66),
+            seek_back: Some(0x67),
+            seek_forward: Some(0x69),
+            volume_down: Some(0x61),
+            volume_up: Some(0x63),
+            shuffle: Some(0x68),
+            repeat: Some(0x62),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Recap {
+    /// Write the session recap (a page with the songs of the session) next to the plugin.
+    pub enabled: bool,
 }
 
 impl Default for Config {
@@ -106,9 +154,11 @@ impl Default for Config {
                 max_boost_db: 12.0,
                 max_cut_db: 6.0,
                 prevent_clipping: true,
+                volume_step_db: 2.0,
             },
             interface: Interface { album_art: false },
-            controls: Controls { controller: true },
+            controls: Controls { controller: true, keyboard: false, keys: Keys::default(), seek_seconds: 10 },
+            recap: Recap { enabled: true },
         }
     }
 }
@@ -150,9 +200,29 @@ pub struct Loaded {
 const SECTIONS: &[(&str, &[&str])] = &[
     ("station", &["world_radios", "label"]),
     ("playback", &["exclusive", "pause_on_start", "manual_play", "leave_grace_ms", "command_timeout_ms"]),
-    ("audio", &["gain_db", "normalize", "target_lufs", "max_boost_db", "max_cut_db", "prevent_clipping"]),
+    (
+        "audio",
+        &["gain_db", "normalize", "target_lufs", "max_boost_db", "max_cut_db", "prevent_clipping", "volume_step_db"],
+    ),
     ("interface", &["album_art"]),
-    ("controls", &["controller"]),
+    (
+        "controls",
+        &[
+            "controller",
+            "keyboard",
+            "seek_seconds",
+            "key_next",
+            "key_previous",
+            "key_play_pause",
+            "key_shuffle",
+            "key_repeat",
+            "key_seek_forward",
+            "key_seek_back",
+            "key_volume_up",
+            "key_volume_down",
+        ],
+    ),
+    ("recap", &["enabled"]),
 ];
 
 /// Settings from the file's text. `None` (no file) gives the defaults with no diagnostics.
@@ -222,8 +292,55 @@ pub fn load(text: Option<&str>) -> Loaded {
             ("audio", "max_cut_db") => r.num(&at, &v, 0.0, 24.0, &mut c.audio.max_cut_db),
             ("audio", "prevent_clipping") => r.bool(&at, &v, &mut c.audio.prevent_clipping),
             ("interface", "album_art") => r.bool(&at, &v, &mut c.interface.album_art),
+            ("audio", "volume_step_db") => r.num(&at, &v, 0.5, 6.0, &mut c.audio.volume_step_db),
             ("controls", "controller") => r.bool(&at, &v, &mut c.controls.controller),
+            ("controls", "keyboard") => r.bool(&at, &v, &mut c.controls.keyboard),
+            ("controls", "seek_seconds") => {
+                let mut n = c.controls.seek_seconds as u64;
+                r.int(&at, &v, 1, 120, &mut n);
+                c.controls.seek_seconds = n as u32;
+            }
+            ("controls", key) if key.starts_with("key_") => {
+                let slot = match key {
+                    "key_next" => &mut c.controls.keys.next,
+                    "key_previous" => &mut c.controls.keys.previous,
+                    "key_play_pause" => &mut c.controls.keys.play_pause,
+                    "key_shuffle" => &mut c.controls.keys.shuffle,
+                    "key_repeat" => &mut c.controls.keys.repeat,
+                    "key_seek_forward" => &mut c.controls.keys.seek_forward,
+                    "key_seek_back" => &mut c.controls.keys.seek_back,
+                    "key_volume_up" => &mut c.controls.keys.volume_up,
+                    _ => &mut c.controls.keys.volume_down,
+                };
+                match v.as_str().map(keys::parse) {
+                    Some(Ok(k)) => *slot = k,
+                    _ => r.bad(&at, &v, "a key name such as \"F8\", \"Numpad4\", \"M\", or \"none\""),
+                }
+            }
+            ("recap", "enabled") => r.bool(&at, &v, &mut c.recap.enabled),
             _ => unreachable!("every schema key is handled"),
+        }
+    }
+    if c.controls.keyboard {
+        let k = c.controls.keys;
+        let all = [
+            k.next,
+            k.previous,
+            k.play_pause,
+            k.shuffle,
+            k.repeat,
+            k.seek_forward,
+            k.seek_back,
+            k.volume_up,
+            k.volume_down,
+        ];
+        let mut seen = Vec::new();
+        for key in all.into_iter().flatten() {
+            if seen.contains(&key) {
+                r.warn("two keyboard shortcuts use the same key; the first listed wins".into());
+                break;
+            }
+            seen.push(key);
         }
     }
     if c.playback.exclusive && !c.playback.pause_on_start {
@@ -360,6 +477,31 @@ mod tests {
         assert!(msgs.iter().any(|m| m.contains("[playbak]")));
         assert!(msgs.iter().any(|m| m.contains("`gain`")));
         assert!(msgs.iter().any(|m| m.contains("`world_radios`")), "settings belong in their section");
+    }
+
+    #[test]
+    fn keyboard_keys_are_parsed_and_checked() {
+        let c = ok("[controls]\nkeyboard = true\nkey_next = \"F8\"\nkey_shuffle = \"none\"\nseek_seconds = 30\n");
+        assert!(c.controls.keyboard);
+        assert_eq!(c.controls.keys.next, Some(0x77));
+        assert_eq!(c.controls.keys.shuffle, None);
+        assert_eq!(c.controls.keys.previous, Some(0x64), "untouched keys keep their default");
+        assert_eq!(c.controls.seek_seconds, 30);
+        let l = load(Some("[controls]\nkey_next = \"Enter\"\nseek_seconds = 0\n"));
+        assert_eq!(l.config.controls.keys.next, Keys::default().next);
+        assert_eq!(l.config.controls.seek_seconds, 10);
+        assert_eq!(l.diagnostics.len(), 2);
+        let l = load(Some("[controls]\nkeyboard = true\nkey_next = \"F8\"\nkey_previous = \"F8\"\n"));
+        assert!(l.diagnostics.iter().any(|d| d.message.contains("same key")));
+    }
+
+    #[test]
+    fn volume_step_and_recap() {
+        let c = ok("[audio]\nvolume_step_db = 1.5\n[recap]\nenabled = false\n");
+        assert_eq!(c.audio.volume_step_db, 1.5);
+        assert!(!c.recap.enabled);
+        assert!(Config::default().recap.enabled);
+        assert!(!Config::default().controls.keyboard, "keyboard shortcuts are opt-in");
     }
 
     #[test]

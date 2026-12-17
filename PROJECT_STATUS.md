@@ -31,6 +31,18 @@ classic mode, long sessions (C-02), a crash during play.
 "Validated" in this project means tested by a person in the game on the reference setup (Windows 11, game build
 1.0.2.1, VODKA loader, Spotify Desktop). Unit tests and simulations are reported as such.
 
+## Unreleased (0.2.0 work)
+
+| Area | Implemented | Automated evidence | In game |
+| --- | --- | --- | --- |
+| Keyboard shortcuts (opt-in) | yes | key-name and edge tests; Windows build | not run |
+| Shuffle, repeat, seek | yes | Windows build only (media session calls) | not run |
+| Station's own volume | yes | DSP test (ease, clamp, limiter after it) | not run |
+| Session recap page | yes | core tests (ranking, dates, escaping, cap) | not run |
+
+Not started, because each needs research inside the game first: now-playing display with progress, in-game settings
+menu, lights on the beat, characters reacting in vehicles, locations in the recap.
+
 ## Test results (CI, Windows x64 MSVC)
 
 - Core: 53 tests pass (Linux and Windows).

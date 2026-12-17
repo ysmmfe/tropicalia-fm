@@ -19,6 +19,16 @@ Stability of the MVP comes first: nothing below the line starts before 0.1.0 is 
 - [x] Pause menu: stream inactivity proved enough, no direct signal needed
 - [x] Stable release 0.1.0
 
+## 0.2.0 (in progress, implemented and unit-tested, not yet validated in game)
+
+- [x] Keyboard shortcuts for next, previous, pause / resume, shuffle, repeat, seek and volume (configurable keys)
+- [x] The station's own volume
+- [x] Shuffle and repeat through the Windows media session; seek within the song
+- [x] Session recap page
+- [ ] Needs the game's UI or world research first: a now-playing display with a progress bar, a settings menu in the
+  pause menu, lights pulsing on the beat, characters reacting to the music in vehicles, a recap that knows where you
+  were for each song, vehicles and shops of NPCs tuning in
+
 ## After 0.1.0 (to investigate, in this order)
 
 1. **Progress indicator / custom now-playing UI**: needs research into the game's UI; the media session already gives

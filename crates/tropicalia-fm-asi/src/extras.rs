@@ -77,6 +77,11 @@ struct Extras {
     fast_until: Option<Instant>,
     /// The fingerprint of the last song's cover bytes (None: it had none).
     last_cover: Option<u64>,
+    seek_s: f64,
+    volume_step: f32,
+    /// The player's own volume for the station, in dB.
+    volume_db: f32,
+    recap: Option<RecapWriter>,
 }
 
 /// Start the extras thread. `radio` is used for the icon once our wheel row is claimed.
@@ -84,8 +89,13 @@ pub fn spawn(cfg: &Config, radio: Radio, icon_row: bool) {
     if cfg.controls.controller {
         controls::spawn();
     }
+    if cfg.controls.keyboard {
+        controls::spawn_keyboard(controls::bindings(&cfg.controls.keys));
+    }
+    let seek_s = cfg.controls.seek_seconds as f64;
+    let (volume_step, recap_on) = (cfg.audio.volume_step_db, cfg.recap.enabled);
     let album_art = cfg.interface.album_art;
-    let controller = cfg.controls.controller;
+    let controller = cfg.controls.controller || cfg.controls.keyboard;
     let started = std::thread::Builder::new().name("tropicalia-fm extras".into()).spawn(move || {
         crate::win::com_init();
         let icon = if icon_row {
@@ -109,6 +119,10 @@ pub fn spawn(cfg: &Config, radio: Radio, icon_row: bool) {
             last_track: Instant::now() - TRACK_EVERY,
             fast_until: None,
             last_cover: None,
+            seek_s,
+            volume_step,
+            volume_db: 0.0,
+            recap: recap_on.then(RecapWriter::new),
         };
         loop {
             std::thread::sleep(TICK);
@@ -151,6 +165,9 @@ impl Extras {
         if self.controller {
             self.controls();
         }
+        if let Some(r) = self.recap.as_mut() {
+            r.tick(SHARED.feeding.load(Ordering::Relaxed));
+        }
     }
 
     fn poll_track(&mut self, text: bool) {
@@ -162,6 +179,9 @@ impl Extras {
             crate::songtext::set_song(&t.title, &t.artist);
         }
         info(&format!("song: {} / {} ({})", t.title, t.artist, t.album));
+        if let Some(r) = self.recap.as_mut() {
+            r.song(&t);
+        }
         self.fast_until = None; // the skip has shown up
         self.song =
             Some(Song { track: t, since: Instant::now(), cover_try: 0, cover_done: false, artists_done: false });
@@ -223,6 +243,17 @@ impl Extras {
         }
     }
 
+    /// The station's own volume, in steps; it does not touch Spotify's or the game's volume.
+    fn change_volume(&mut self, up: bool) -> bool {
+        use tropicalia_fm_core::dsp::{USER_MAX_DB, USER_MIN_DB};
+        let step = if up { self.volume_step } else { -self.volume_step };
+        self.volume_db = (self.volume_db + step).clamp(USER_MIN_DB, USER_MAX_DB);
+        let db = self.volume_db;
+        let set = crate::route::mixer().as_mut().and_then(|m| m.processor_mut().map(|p| p.set_user_db(db))).is_some();
+        info(&format!("controls: station volume {db:+.1} dB"));
+        set
+    }
+
     fn controls(&mut self) {
         let ours = SHARED.ours.load(Ordering::Relaxed);
         for a in controls::take() {
@@ -233,11 +264,83 @@ impl Extras {
                 Action::Next => self.media.next(),
                 Action::Previous => self.media.previous(),
                 Action::PlayPause => self.media.toggle(),
+                Action::Shuffle => self
+                    .media
+                    .shuffle()
+                    .inspect(|on| info(&format!("controls: shuffle {}", if *on { "on" } else { "off" })))
+                    .is_some(),
+                Action::Repeat => self.media.repeat().inspect(|m| info(&format!("controls: repeat {m}"))).is_some(),
+                Action::SeekForward => self.media.seek(self.seek_s),
+                Action::SeekBack => self.media.seek(-self.seek_s),
+                Action::VolumeUp | Action::VolumeDown => self.change_volume(a == Action::VolumeUp),
             };
-            if ok && a != Action::PlayPause {
+            if ok && matches!(a, Action::Next | Action::Previous) {
                 self.fast_until = Some(Instant::now() + FAST_FOR);
             }
             info(&format!("controls: {a:?}{}", if ok { "" } else { " (Spotify did not take it)" }));
         }
     }
+}
+
+/// Collects the session's songs and keeps the recap page up to date on disk: written when a song changes and then at
+/// most every `WRITE_EVERY` while something new was heard. There is no reliable moment at the end of a game session,
+/// so the file is always current instead of written at the end.
+struct RecapWriter {
+    recap: tropicalia_fm_core::recap::Recap,
+    last_tick: Instant,
+    last_write: Instant,
+    dirty: bool,
+    path: std::path::PathBuf,
+}
+
+const WRITE_EVERY: Duration = Duration::from_secs(30);
+
+impl RecapWriter {
+    fn new() -> RecapWriter {
+        let started = unix_now();
+        let name = tropicalia_fm_core::recap::file_name(started, crate::win::utc_offset_minutes());
+        RecapWriter {
+            recap: tropicalia_fm_core::recap::Recap::new(started),
+            last_tick: Instant::now(),
+            last_write: Instant::now(),
+            dirty: false,
+            path: crate::win::module_dir().join("recaps").join(name),
+        }
+    }
+
+    fn song(&mut self, t: &Track) {
+        self.recap.song(unix_now(), &t.title, &t.artist, &t.album);
+        self.dirty = true;
+        self.write();
+    }
+
+    fn tick(&mut self, heard: bool) {
+        let dt = self.last_tick.elapsed().as_secs_f32();
+        self.last_tick = Instant::now();
+        self.recap.tick(dt, heard);
+        self.dirty |= heard;
+        if self.dirty && self.last_write.elapsed() >= WRITE_EVERY {
+            self.write();
+        }
+    }
+
+    fn write(&mut self) {
+        self.last_write = Instant::now();
+        self.dirty = false;
+        if self.recap.is_empty() {
+            return;
+        }
+        let html = self.recap.to_html(crate::win::utc_offset_minutes());
+        let ok = self.path.parent().is_some_and(|d| std::fs::create_dir_all(d).is_ok())
+            && std::fs::write(&self.path, html).is_ok();
+        if !ok {
+            warn(&format!("recap: could not write {}", self.path.display()));
+            self.dirty = false;
+            self.last_write = Instant::now() + Duration::from_secs(300);
+        }
+    }
+}
+
+fn unix_now() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }

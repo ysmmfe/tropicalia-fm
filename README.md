@@ -72,6 +72,11 @@ release's `BUILD-REPORT.md` names the commit it was built from and the tests tha
   a crash.
 - **People dance to the beat** of the song playing.
 - **Controller shortcuts**: hold d-pad left and press B (next), X (previous) or Y (pause / resume).
+- **Keyboard shortcuts** (opt-in): next, previous, pause / resume, shuffle, repeat, seek and the station's own volume,
+  on keys you choose (the numeric keypad by default).
+- **Station volume**: turn the station up or down on its own, without touching Spotify's or the game's volume.
+- **Session recap**: a page with the songs, the most heard artists and the day's soundtrack, written next to the
+  plugin while you play. Nothing is uploaded.
 - **Safe by design**: no internet access, no telemetry, no login, no Spotify credentials, no admin rights.
 
 ## Requirements
@@ -102,8 +107,13 @@ default, and the reason is written to `tropicalia-fm.log`.
 | | `max_boost_db` / `max_cut_db` | `12` / `6` | Limits of the normalizer |
 | | `gain_db` | `0.0` | Extra fixed gain (-12 to +12 dB) |
 | | `prevent_clipping` | `true` | Peak limiter at -1 dBFS |
+| | `volume_step_db` | `2.0` | How far one volume key press moves the station's volume (0.5 to 6 dB) |
 | `[interface]` | `album_art` | `false` (`true` in the shipped file) | The album cover as the station's icon on the wheel |
 | `[controls]` | `controller` | `true` | Controller shortcuts |
+| | `keyboard` | `false` | Keyboard shortcuts (the keys below) |
+| | `key_next`, `key_previous`, `key_play_pause`, `key_shuffle`, `key_repeat`, `key_seek_forward`, `key_seek_back`, `key_volume_up`, `key_volume_down` | numeric keypad (see Controls) | A key name such as `"F8"`, `"Numpad4"`, `"M"`, or `"none"` |
+| | `seek_seconds` | `10` | How far the seek keys jump (1 to 120) |
+| `[recap]` | `enabled` | `true` | Write the session recap page |
 
 
 ### How playback follows the radio (`exclusive = true`)
@@ -125,6 +135,26 @@ With `exclusive = false` Spotify stays a desktop app whenever the station is not
 | Next track | Hold d-pad left + **B** (Circle) | Media key *Next track* |
 | Previous track | Hold d-pad left + **X** (Square) | Media key *Previous track* |
 | Pause / resume | Hold d-pad left + **Y** (Triangle) | Media key *Play/Pause* |
+
+With `keyboard = true` the keys below also work (change them with the `key_*` settings):
+
+| Action | Default key |
+| --- | --- |
+| Previous / pause-resume / next | Numpad 4 / 5 / 6 |
+| Seek back / forward (`seek_seconds`) | Numpad 7 / 9 |
+| Station volume down / up (`volume_step_db`) | Numpad 1 / 3 |
+| Shuffle on-off / repeat (off, playlist, song) | Numpad 8 / 2 |
+
+The station volume is the station's own: it sits after the loudness normalizer and before the limiter, so it never
+clips, and it starts at 0 dB every time the game starts.
+
+## Session recap
+
+While you play, the plugin keeps `recaps/recap-<date>-<time>.html` next to the `.asi` up to date: the time heard, the
+most heard artists and songs, and the soundtrack of the session in order. Open it in any browser or share the file.
+A song counts after 15 seconds heard through the game. It is built only from what Spotify shows in Windows' media
+session, stays on your PC, and can be turned off with `[recap] enabled = false`. It does not know where in the game
+you were for each song.
 
 Shortcuts only act while the game plays the station, and only while the game window is in front. Like Spotify's own
 button, *previous* first goes back to the start of the song when it has played for more than a few seconds.
