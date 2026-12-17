@@ -23,6 +23,7 @@ pub struct Config {
     pub interface: Interface,
     pub controls: Controls,
     pub recap: Recap,
+    pub diagnostics: Diagnostics,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -131,6 +132,13 @@ impl Default for Keys {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct Diagnostics {
+    /// Write `tropicalia-fm-probe.txt` next to the plugin: class names found in the game and what the player's
+    /// vehicle is. Read-only; for development, off by default.
+    pub probe: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Recap {
     /// Write the session recap (a page with the songs of the session) next to the plugin.
     pub enabled: bool,
@@ -159,6 +167,7 @@ impl Default for Config {
             interface: Interface { album_art: false },
             controls: Controls { controller: true, keyboard: false, keys: Keys::default(), seek_seconds: 10 },
             recap: Recap { enabled: true },
+            diagnostics: Diagnostics { probe: false },
         }
     }
 }
@@ -223,6 +232,7 @@ const SECTIONS: &[(&str, &[&str])] = &[
         ],
     ),
     ("recap", &["enabled"]),
+    ("diagnostics", &["probe"]),
 ];
 
 /// Settings from the file's text. `None` (no file) gives the defaults with no diagnostics.
@@ -318,6 +328,7 @@ pub fn load(text: Option<&str>) -> Loaded {
                 }
             }
             ("recap", "enabled") => r.bool(&at, &v, &mut c.recap.enabled),
+            ("diagnostics", "probe") => r.bool(&at, &v, &mut c.diagnostics.probe),
             _ => unreachable!("every schema key is handled"),
         }
     }
@@ -501,6 +512,7 @@ mod tests {
         assert_eq!(c.audio.volume_step_db, 1.5);
         assert!(!c.recap.enabled);
         assert!(Config::default().recap.enabled);
+        assert!(!Config::default().diagnostics.probe);
         assert!(!Config::default().controls.keyboard, "keyboard shortcuts are opt-in");
     }
 

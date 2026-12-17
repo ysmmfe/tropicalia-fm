@@ -73,3 +73,8 @@ seek_seconds = 10
 # Keep a page with the session's songs, most heard artists and soundtrack in the "recaps" folder next to the plugin.
 # It stays on your PC. Default: true.
 enabled = true
+
+[diagnostics]
+# Development aid, read-only. true: write tropicalia-fm-probe.txt next to the plugin with class names found in the game
+# and what the player's vehicle is, so more game features can be built. Contains no personal data. Default: false.
+probe = false

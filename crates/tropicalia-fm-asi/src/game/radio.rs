@@ -72,6 +72,11 @@ impl Radio {
         }
     }
 
+    /// The vehicle object the radio holds for the player (null outside a vehicle), for the diagnostic probe.
+    pub fn player_vehicle(&self) -> Option<usize> {
+        read_ptr(self.obj + R_PLAYER_VEHICLE).filter(|&v| v > 0xffff)
+    }
+
     /// The radio emitter of the vehicle the player is in (driver or passenger), if any.
     pub fn player_vehicle_emitter(&self) -> Option<usize> {
         let v = read_ptr(self.obj + R_PLAYER_VEHICLE).filter(|&v| v > 0xffff)?;

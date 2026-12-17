@@ -40,6 +40,9 @@ classic mode, long sessions (C-02), a crash during play.
 | Station's own volume | yes | DSP test (ease, clamp, limiter after it) | not run |
 | Session recap page | yes | core tests (ranking, dates, escaping, cap) | not run |
 
+Diagnostic probe (`[diagnostics] probe`): implemented, read-only, not run in game yet; its output decides how the
+items below are built.
+
 Not started, because each needs research inside the game first: now-playing display with progress, in-game settings
 menu, lights on the beat, characters reacting in vehicles, locations in the recap.
 

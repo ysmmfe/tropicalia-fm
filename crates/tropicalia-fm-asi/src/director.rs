@@ -96,6 +96,12 @@ pub fn run(image: usize) {
     let cfg = crate::settings::get();
     crate::win::com_init();
     let Some((radio, st, row)) = set_up(image, cfg) else { return };
+    if cfg.diagnostics.probe {
+        match crate::game::candidates(&crate::win::modules()).iter().find(|m| m.base == image) {
+            Some(m) => crate::probe::spawn(image, m.size, radio),
+            None => warn("probe: the game image was not found"),
+        }
+    }
     crate::capture::spawn();
     crate::extras::spawn(cfg, radio, row);
 
