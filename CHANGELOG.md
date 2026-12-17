@@ -4,6 +4,18 @@ All notable changes. Versions follow SemVer; `-rc.N` versions are experimental p
 
 ## [Unreleased]
 
+### Added
+- Keyboard shortcuts (opt-in, `[controls] keyboard = true`): next, previous, pause / resume, shuffle, repeat, seek back
+  and forward, station volume down and up; every key is configurable (`key_*`), the numeric keypad by default.
+- The station's own volume (`volume_step_db`), after the normalizer and before the limiter.
+- Session recap page (`recaps/recap-<date>-<time>.html`): time heard, most heard artists and songs, the session's
+  soundtrack. Local only; `[recap] enabled = false` turns it off.
+- Diagnostic probe (`[diagnostics] probe = true`, off by default): a read-only look at the game that writes
+  `tropicalia-fm-probe.txt` (class names about vehicles, lights, characters, animation and the interface, and a
+  description of the vehicle the player is in). It is the groundwork for beat-synced lights, characters reacting in
+  vehicles, an on-screen player and an in-game settings menu. No personal data.
+- Implemented and unit-tested; not yet validated in game.
+
 ## [0.1.0] - 2026-12-15
 
 First stable release: 0.1.0-rc.3 validated in game on the reference setup (Windows 11, GTA VI 1.0.2.1, VODKA 0.7.5,

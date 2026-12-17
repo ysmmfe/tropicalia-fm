@@ -33,6 +33,7 @@ mod media;
 #[cfg(windows)]
 mod patch;
 pub mod picture;
+pub mod probe;
 #[cfg(windows)]
 mod route;
 pub mod songtext;

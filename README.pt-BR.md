@@ -72,6 +72,11 @@ O código mostrado tem que ser igual ao da linha do zip no `SHA256SUMS.txt`. Se 
 - **O pessoal dança na batida** da música que está tocando.
 - **Atalhos no controle**: segure o direcional para a esquerda e aperte B (próxima), X (anterior) ou Y (pausar /
   retomar).
+- **Atalhos no teclado** (opcional): próxima, anterior, pausar / retomar, aleatório, repetir, avançar/voltar na música e
+  o volume próprio da estação, nas teclas que você escolher (o teclado numérico por padrão).
+- **Volume da estação**: aumente ou diminua só a estação, sem mexer no volume do Spotify nem do jogo.
+- **Retrospectiva da sessão**: uma página com as músicas, os artistas mais ouvidos e a trilha do dia, gravada ao lado
+  do plugin enquanto você joga. Nada é enviado.
 - **Seguro por design**: sem internet, sem telemetria, sem login, sem credenciais do Spotify, sem administrador.
 
 ## Requisitos
@@ -102,8 +107,13 @@ valor usa o padrão e o motivo vai para o `tropicalia-fm.log`.
 | | `max_boost_db` / `max_cut_db` | `12` / `6` | Limites do normalizador |
 | | `gain_db` | `0.0` | Ganho fixo extra (-12 a +12 dB) |
 | | `prevent_clipping` | `true` | Limitador de pico em -1 dBFS |
+| | `volume_step_db` | `2.0` | Quanto uma tecla de volume move o volume da estação (0,5 a 6 dB) |
 | `[interface]` | `album_art` | `false` (`true` no arquivo distribuído) | A capa do álbum como ícone da estação na roda |
 | `[controls]` | `controller` | `true` | Atalhos do controle |
+| | `keyboard` | `false` | Atalhos de teclado (as teclas abaixo) |
+| | `key_next`, `key_previous`, `key_play_pause`, `key_shuffle`, `key_repeat`, `key_seek_forward`, `key_seek_back`, `key_volume_up`, `key_volume_down` | teclado numérico (veja Controles) | Um nome de tecla como `"F8"`, `"Numpad4"`, `"M"`, ou `"none"` |
+| | `seek_seconds` | `10` | Quanto as teclas de avançar/voltar pulam (1 a 120) |
+| `[recap]` | `enabled` | `true` | Gravar a página da retrospectiva da sessão |
 
 
 ### Como o Spotify segue o rádio (`exclusive = true`)
@@ -125,6 +135,26 @@ Com `exclusive = false` o Spotify continua um app do desktop sempre que a estaç
 | Próxima faixa | Segure direcional esquerdo + **B** (Círculo) | Tecla de mídia *Próxima* |
 | Faixa anterior | Segure direcional esquerdo + **X** (Quadrado) | Tecla de mídia *Anterior* |
 | Pausar / retomar | Segure direcional esquerdo + **Y** (Triângulo) | Tecla de mídia *Play/Pause* |
+
+Com `keyboard = true` as teclas abaixo também funcionam (mude com as configurações `key_*`):
+
+| Ação | Tecla padrão |
+| --- | --- |
+| Anterior / pausar-retomar / próxima | Numpad 4 / 5 / 6 |
+| Voltar / avançar na música (`seek_seconds`) | Numpad 7 / 9 |
+| Volume da estação menos / mais (`volume_step_db`) | Numpad 1 / 3 |
+| Aleatório liga-desliga / repetir (desligado, playlist, música) | Numpad 8 / 2 |
+
+O volume da estação é só dela: fica depois do normalizador de loudness e antes do limitador, então nunca distorce, e
+começa em 0 dB toda vez que o jogo abre.
+
+## Retrospectiva da sessão
+
+Enquanto você joga, o plugin mantém `recaps/recap-<data>-<hora>.html` ao lado do `.asi` atualizado: o tempo ouvido, os
+artistas e músicas mais ouvidos e a trilha da sessão em ordem. Abra em qualquer navegador ou compartilhe o arquivo.
+Uma música conta depois de 15 segundos ouvidos pelo jogo. Ela é feita só com o que o Spotify mostra na sessão de
+mídia do Windows, fica no seu PC e pode ser desligada com `[recap] enabled = false`. Ela não sabe onde no jogo você
+estava em cada música.
 
 Os atalhos só agem enquanto o jogo toca a estação e a janela do jogo está em primeiro plano. Como o botão do próprio
 Spotify, *anterior* primeiro volta ao começo da música quando ela já tocou por alguns segundos.

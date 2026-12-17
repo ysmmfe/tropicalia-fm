@@ -18,6 +18,36 @@ pub enum Action {
     Next,
     Previous,
     PlayPause,
+    Shuffle,
+    Repeat,
+    SeekForward,
+    SeekBack,
+    VolumeUp,
+    VolumeDown,
+}
+
+/// The configured keys and what they do, in a fixed order (the index is the key's place in the key states).
+pub fn bindings(k: &tropicalia_fm_core::config::Keys) -> Vec<(u8, Action)> {
+    [
+        (k.next, Action::Next),
+        (k.previous, Action::Previous),
+        (k.play_pause, Action::PlayPause),
+        (k.shuffle, Action::Shuffle),
+        (k.repeat, Action::Repeat),
+        (k.seek_forward, Action::SeekForward),
+        (k.seek_back, Action::SeekBack),
+        (k.volume_up, Action::VolumeUp),
+        (k.volume_down, Action::VolumeDown),
+    ]
+    .into_iter()
+    .filter_map(|(vk, a)| vk.map(|vk| (vk, a)))
+    .fold(Vec::new(), |mut out, (vk, a)| {
+        // one key, one action: the first listed wins (the settings file warns about the clash)
+        if !out.iter().any(|(k, _)| *k == vk) {
+            out.push((vk, a));
+        }
+        out
+    })
 }
 
 /// Turns button states into actions: a press of B / X / Y while d-pad left is held.
@@ -218,6 +248,30 @@ mod live {
         }
     }
 
+    /// The keyboard thread: each configured key is one press per push, only while the game window is in front.
+    pub fn spawn_keyboard(keys: Vec<(u8, Action)>) {
+        use tropicalia_fm_core::keys::Edges;
+        use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+        if keys.is_empty() {
+            return;
+        }
+        let _ = std::thread::Builder::new().name("tropicalia-fm keyboard".into()).spawn(move || {
+            let mut edges = Edges::new(keys.len());
+            loop {
+                std::thread::sleep(Duration::from_millis(15));
+                if !game_in_front() {
+                    edges.reset();
+                    continue;
+                }
+                // SAFETY: a read-only query of a key's state.
+                let down: Vec<bool> = keys.iter().map(|(vk, _)| unsafe { GetAsyncKeyState(*vk as i32) } < 0).collect();
+                for i in edges.feed(&down) {
+                    QUEUE.lock().unwrap_or_else(|e| e.into_inner()).push(keys[i].1);
+                }
+            }
+        });
+    }
+
     /// The controller thread, for the life of the game.
     pub fn spawn() {
         let _ = std::thread::Builder::new().name("tropicalia-fm controls".into()).spawn(|| {
@@ -303,6 +357,23 @@ mod tests {
         assert_eq!(dualsense_buttons(&short), Some(DPAD_LEFT));
         assert_eq!(dualsense_buttons(&[0x02; 64]), None);
         assert_eq!(dualsense_buttons(&[]), None);
+    }
+
+    #[test]
+    fn bindings_skip_keys_that_are_off() {
+        let k = tropicalia_fm_core::config::Keys { shuffle: None, ..Default::default() };
+        let b = bindings(&k);
+        assert_eq!(b.len(), 8);
+        assert!(b.iter().all(|(_, a)| *a != Action::Shuffle));
+        assert!(b.contains(&(0x66, Action::Next)));
+    }
+
+    #[test]
+    fn a_key_used_twice_keeps_only_its_first_action() {
+        let k = tropicalia_fm_core::config::Keys { previous: Some(0x66), ..Default::default() };
+        let b = bindings(&k);
+        assert_eq!(b.iter().filter(|(vk, _)| *vk == 0x66).count(), 1);
+        assert!(b.contains(&(0x66, Action::Next)));
     }
 
     #[test]

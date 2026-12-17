@@ -42,6 +42,8 @@ max_boost_db = 12.0
 max_cut_db = 6.0
 # Soft peak limiter at the end of the chain: no clipping, whatever the gain. Default: true.
 prevent_clipping = true
+# How far one press of the station volume keys moves the station's own volume, in dB. 0.5 to 6. Default: 2.
+volume_step_db = 2.0
 [interface]
 # The song's album cover as the station's icon on the radio wheel (a song without a cover shows the station icon).
 # Default: false.
@@ -51,3 +53,28 @@ album_art = true
 # Controller shortcuts while the station plays: hold d-pad left (the radio wheel) and press B for the next song,
 # X for the previous one, Y to pause or resume (Circle, Square, Triangle on a DualSense). Default: true.
 controller = true
+# Keyboard shortcuts, only while the game window is in front. Default: false.
+keyboard = false
+# Key names: A-Z, 0-9, F1-F12, Numpad0-Numpad9, NumpadAdd, NumpadSubtract, Left, Right, Up, Down, PageUp, PageDown,
+# Home, End, Insert, Delete, [ ] ; , . - = ; "none" turns a key off. These are the defaults (the numeric keypad):
+key_previous = "Numpad4"
+key_play_pause = "Numpad5"
+key_next = "Numpad6"
+key_seek_back = "Numpad7"
+key_seek_forward = "Numpad9"
+key_volume_down = "Numpad1"
+key_volume_up = "Numpad3"
+key_shuffle = "Numpad8"
+key_repeat = "Numpad2"
+# How far the seek keys jump, in seconds. 1 to 120. Default: 10.
+seek_seconds = 10
+
+[recap]
+# Keep a page with the session's songs, most heard artists and soundtrack in the "recaps" folder next to the plugin.
+# It stays on your PC. Default: true.
+enabled = true
+
+[diagnostics]
+# Development aid, read-only. true: write tropicalia-fm-probe.txt next to the plugin with class names found in the game
+# and what the player's vehicle is, so more game features can be built. Contains no personal data. Default: false.
+probe = false

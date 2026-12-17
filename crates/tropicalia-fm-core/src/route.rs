@@ -239,6 +239,10 @@ impl Mixer {
         self.processor.as_ref()
     }
 
+    pub fn processor_mut(&mut self) -> Option<&mut Processor> {
+        self.processor.as_mut()
+    }
+
     /// Whether Spotify's captured audio may be played. While false every block is silence and the queue is drained.
     pub fn set_feed(&mut self, feed: bool, ring: &Ring) {
         if feed && !self.feed {

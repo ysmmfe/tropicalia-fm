@@ -37,6 +37,17 @@ pub fn module_dir() -> PathBuf {
     module_path().and_then(|p| p.parent().map(|d| d.to_path_buf())).unwrap_or_else(|| PathBuf::from("."))
 }
 
+/// The PC's offset from UTC in minutes (east positive), daylight saving included; 0 if Windows does not say.
+#[cfg(windows)]
+pub fn utc_offset_minutes() -> i32 {
+    use windows_sys::Win32::System::Time::{GetTimeZoneInformation, TIME_ZONE_INFORMATION};
+    // SAFETY: fills the struct we pass.
+    let mut tz: TIME_ZONE_INFORMATION = unsafe { std::mem::zeroed() };
+    let id = unsafe { GetTimeZoneInformation(&mut tz) };
+    let bias = tz.Bias + if id == 2 /* TIME_ZONE_ID_DAYLIGHT */ { tz.DaylightBias } else { tz.StandardBias };
+    -bias
+}
+
 /// The host process is rundll32 (our helper process): the plugin must not start anything there.
 pub fn host_is_rundll32() -> bool {
     std::env::current_exe()
