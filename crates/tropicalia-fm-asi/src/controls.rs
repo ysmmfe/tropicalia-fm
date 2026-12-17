@@ -41,7 +41,13 @@ pub fn bindings(k: &tropicalia_fm_core::config::Keys) -> Vec<(u8, Action)> {
     ]
     .into_iter()
     .filter_map(|(vk, a)| vk.map(|vk| (vk, a)))
-    .collect()
+    .fold(Vec::new(), |mut out, (vk, a)| {
+        // one key, one action: the first listed wins (the settings file warns about the clash)
+        if !out.iter().any(|(k, _)| *k == vk) {
+            out.push((vk, a));
+        }
+        out
+    })
 }
 
 /// Turns button states into actions: a press of B / X / Y while d-pad left is held.
@@ -359,6 +365,14 @@ mod tests {
         let b = bindings(&k);
         assert_eq!(b.len(), 8);
         assert!(b.iter().all(|(_, a)| *a != Action::Shuffle));
+        assert!(b.contains(&(0x66, Action::Next)));
+    }
+
+    #[test]
+    fn a_key_used_twice_keeps_only_its_first_action() {
+        let k = tropicalia_fm_core::config::Keys { previous: Some(0x66), ..Default::default() };
+        let b = bindings(&k);
+        assert_eq!(b.iter().filter(|(vk, _)| *vk == 0x66).count(), 1);
         assert!(b.contains(&(0x66, Action::Next)));
     }
 

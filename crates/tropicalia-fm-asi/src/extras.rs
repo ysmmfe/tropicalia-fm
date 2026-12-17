@@ -82,6 +82,8 @@ struct Extras {
     /// The player's own volume for the station, in dB.
     volume_db: f32,
     recap: Option<RecapWriter>,
+    /// Where the song was at the last look, to see it start over.
+    last_pos: f64,
 }
 
 /// Start the extras thread. `radio` is used for the icon once our wheel row is claimed.
@@ -123,6 +125,7 @@ pub fn spawn(cfg: &Config, radio: Radio, icon_row: bool) {
             volume_step,
             volume_db: 0.0,
             recap: recap_on.then(RecapWriter::new),
+            last_pos: 0.0,
         };
         loop {
             std::thread::sleep(TICK);
@@ -147,7 +150,7 @@ impl Extras {
             Some(t) if Instant::now() < t => TRACK_FAST_EVERY,
             _ => TRACK_EVERY,
         };
-        if spotify && (text || self.album_art) && self.last_track.elapsed() >= every {
+        if spotify && (text || self.album_art || self.recap.is_some()) && self.last_track.elapsed() >= every {
             self.last_track = Instant::now();
             self.poll_track(text);
         }
@@ -166,6 +169,12 @@ impl Extras {
             self.controls();
         }
         if let Some(r) = self.recap.as_mut() {
+            // only songs the station has Spotify for count: desktop listening is not part of the session
+            if SHARED.ours.load(Ordering::Relaxed) {
+                if let Some(song) = self.song.as_ref() {
+                    r.song(song.since, &song.track);
+                }
+            }
             r.tick(SHARED.feeding.load(Ordering::Relaxed));
         }
     }
@@ -173,18 +182,34 @@ impl Extras {
     fn poll_track(&mut self, text: bool) {
         let Some(t) = self.media.track().filter(|t| !t.title.is_empty()) else { return };
         if self.song.as_ref().is_some_and(|s| s.track == t) {
+            self.check_restart();
             return;
         }
+        self.last_pos = 0.0;
         if text {
             crate::songtext::set_song(&t.title, &t.artist);
         }
         info(&format!("song: {} / {} ({})", t.title, t.artist, t.album));
-        if let Some(r) = self.recap.as_mut() {
-            r.song(&t);
-        }
         self.fast_until = None; // the skip has shown up
         self.song =
             Some(Song { track: t, since: Instant::now(), cover_try: 0, cover_done: false, artists_done: false });
+    }
+
+    /// The same song starting over (repeat, or played again by hand): the position jumps back to the start.
+    fn check_restart(&mut self) {
+        if self.recap.is_none() {
+            return;
+        }
+        let Some((pos, _)) = self.media.progress() else { return };
+        if pos < 3.0 && self.last_pos > 10.0 {
+            if let Some(s) = self.song.as_mut() {
+                s.since = Instant::now();
+                s.cover_try = 0;
+                s.cover_done = false;
+                s.artists_done = false;
+            }
+        }
+        self.last_pos = pos;
     }
 
     fn cover_step(media: &mut Media, icon: Option<&mut Icon>, song: &mut Song, last_cover: &mut Option<u64>) {
@@ -291,6 +316,7 @@ struct RecapWriter {
     last_write: Instant,
     dirty: bool,
     path: std::path::PathBuf,
+    current: Option<Instant>,
 }
 
 const WRITE_EVERY: Duration = Duration::from_secs(30);
@@ -304,11 +330,17 @@ impl RecapWriter {
             last_tick: Instant::now(),
             last_write: Instant::now(),
             dirty: false,
-            path: crate::win::module_dir().join("recaps").join(name),
+            path: unused_path(&crate::win::module_dir().join("recaps"), &name),
+            current: None,
         }
     }
 
-    fn song(&mut self, t: &Track) {
+    /// `since` identifies the play: the same one is recorded once, a restart of the song gets a new `since`.
+    fn song(&mut self, since: Instant, t: &Track) {
+        if self.current == Some(since) {
+            return;
+        }
+        self.current = Some(since);
         self.recap.song(unix_now(), &t.title, &t.artist, &t.album);
         self.dirty = true;
         self.write();
@@ -343,4 +375,14 @@ impl RecapWriter {
 
 fn unix_now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+/// `dir/name`, or `dir/name-2`, `-3`... when a recap of that name exists: a recap is never overwritten.
+fn unused_path(dir: &std::path::Path, name: &str) -> std::path::PathBuf {
+    let first = dir.join(name);
+    if !first.exists() {
+        return first;
+    }
+    let stem = name.strip_suffix(".html").unwrap_or(name);
+    (2..1000).map(|n| dir.join(format!("{stem}-{n}.html"))).find(|p| !p.exists()).unwrap_or(first)
 }

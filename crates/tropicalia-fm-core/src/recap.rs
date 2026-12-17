@@ -52,11 +52,8 @@ impl Recap {
         &self.plays
     }
 
-    /// The current song changed (or the first one appeared). The same song again is ignored.
+    /// A song started playing (a new song, or the same one played again): one play, even if the song repeats.
     pub fn song(&mut self, now: u64, title: &str, artist: &str, album: &str) {
-        if self.plays.last().is_some_and(|p| p.title == title && p.artist == artist && p.album == album) {
-            return;
-        }
         if self.plays.len() >= MAX_PLAYS {
             self.plays.remove(0);
             self.dropped += 1;
@@ -240,9 +237,10 @@ pub fn clock(t: u64, utc_offset_min: i32) -> String {
     format!("{:02}:{:02}", s / 3600, (s / 60) % 60)
 }
 
-/// File name of a recap: `recap-2026-12-17-1605.html` (local time of the session's start).
+/// File name of a recap: `recap-2026-12-17-160500.html` (local time of the session's start, to the second).
 pub fn file_name(started: u64, utc_offset_min: i32) -> String {
-    format!("recap-{}-{}.html", date(started, utc_offset_min), clock(started, utc_offset_min).replace(':', ""))
+    let s = local(started, utc_offset_min).rem_euclid(86_400);
+    format!("recap-{}-{:02}{:02}{:02}.html", date(started, utc_offset_min), s / 3600, (s / 60) % 60, s % 60)
 }
 
 #[cfg(test)]
@@ -278,7 +276,7 @@ mod tests {
         assert_eq!(clock(T0, -180), "13:05", "Brasilia");
         assert_eq!(date(T0 + 8 * 3600, -180), "2026-12-17");
         assert_eq!(date(T0 + 10 * 3600, 0), "2026-12-18");
-        assert_eq!(file_name(T0, -180), "recap-2026-12-17-1305.html");
+        assert_eq!(file_name(T0, -180), "recap-2026-12-17-130500.html");
     }
 
     #[test]
@@ -290,16 +288,16 @@ mod tests {
     }
 
     #[test]
-    fn the_same_song_twice_in_a_row_is_one_play_and_silence_is_not_counted() {
+    fn a_repeated_song_is_a_new_play_and_silence_is_not_counted() {
         let mut r = Recap::new(T0);
         r.song(T0, "A", "B", "C");
-        r.song(T0 + 5, "A", "B", "C");
         r.tick(10.0, false);
         r.tick(20.0, true);
         r.tick(-5.0, true);
         r.tick(f32::NAN, true);
-        assert_eq!(r.plays().len(), 1);
         assert_eq!(r.plays()[0].heard_s, 20.0);
+        r.song(T0 + 30, "A", "B", "C");
+        assert_eq!(r.plays().len(), 2, "the same song again is another play");
     }
 
     #[test]
