@@ -35,8 +35,10 @@ pub fn environment_lines(host: &str, plugin: &str, modules: &[Module], windows_d
     lines
 }
 
-/// Writes the environment to the log (once, at start-up).
-pub fn log_environment() {
+/// Writes the environment to the log. Called at start-up and again once the game image is found: a loader may run
+/// the plugin before the runtime and the game are mapped, and the first block would miss them.
+pub fn log_environment(when: &str) {
+    crate::logging::info(&format!("environment: {when}"));
     let host = crate::win::host_exe().map(|p| p.display().to_string()).unwrap_or_else(|| "unknown".into());
     let plugin = crate::win::module_path().map(|p| p.display().to_string()).unwrap_or_else(|| "unknown".into());
     let windows_dir = std::env::var("SystemRoot").unwrap_or_default();
