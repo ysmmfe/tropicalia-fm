@@ -51,3 +51,11 @@ album_art = true
 # Controller shortcuts while the station plays: hold d-pad left (the radio wheel) and press B for the next song,
 # X for the previous one, Y to pause or resume (Circle, Square, Triangle on a DualSense). Default: true.
 controller = true
+
+[playlists]
+# Playlists the controller can switch between while the station plays: hold d-pad left (the radio wheel) and press
+# RB for the next one, LB for the previous one (R1 / L1 on a DualSense). In Spotify, use Share > Copy link to
+# playlist and paste the link here. Spotify's desktop app opens it and the station plays it; no login, nothing
+# is sent anywhere. Up to 32 entries; empty by default, which leaves the shortcut off.
+# Example: list = ["https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"]
+list = []

@@ -265,3 +265,29 @@ pub fn spawn_helper(entry: &str, args: &str) -> bool {
     }
     false
 }
+
+/// Hand a `spotify:` URI to Windows, which gives it to the Spotify desktop app (started if it is not running). The
+/// window is asked to stay minimized and not take focus from the game. The URI is built by core `spotify_uri`
+/// (22 base-62 characters), never from raw text. True if Windows accepted it.
+#[cfg(windows)]
+pub fn open_spotify_uri(uri: &str) -> bool {
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    const SW_SHOWMINNOACTIVE: i32 = 7;
+    if !uri.starts_with("spotify:") || !uri.bytes().all(|b| b.is_ascii_alphanumeric() || b == b':') {
+        return false;
+    }
+    let verb: Vec<u16> = "open\0".encode_utf16().collect();
+    let file: Vec<u16> = uri.encode_utf16().chain(Some(0)).collect();
+    // SAFETY: both strings are NUL-terminated and outlive the call; the other pointers are null as documented.
+    let r = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            verb.as_ptr(),
+            file.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            SW_SHOWMINNOACTIVE,
+        )
+    };
+    r as usize > 32
+}

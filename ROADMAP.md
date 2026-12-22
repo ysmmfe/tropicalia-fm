@@ -26,7 +26,8 @@ Stability of the MVP comes first: nothing below the line starts before 0.1.0 is 
 2. **Shuffle and repeat**: available through Windows' media session (`TryChangeShuffleActiveAsync`,
    `TryChangeAutoRepeatModeAsync`) without any Spotify API.
 3. **Independent volume control** for the station.
-4. **Playlists in game / stations tied to playlists / choosing songs**: requires the Spotify Web API (OAuth, a
+4. **Playlists in game** (first step done without the Web API: links in the settings file, switched by controller;
+   a browsable in-game menu still needs the Web API, see below): **Playlists in game / stations tied to playlists / choosing songs**: requires the Spotify Web API (OAuth, a
    registered app, rate limits, and Spotify's Developer Terms, which restrict some uses). To be evaluated before any
    code: what is allowed, what data would be stored (tokens), and how to keep it optional.
 5. **Several custom stations**: each needs its own cloned station and carrier; research in game.

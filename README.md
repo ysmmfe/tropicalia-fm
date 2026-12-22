@@ -72,6 +72,8 @@ release's `BUILD-REPORT.md` names the commit it was built from and the tests tha
   a crash.
 - **People dance to the beat** of the song playing.
 - **Controller shortcuts**: hold d-pad left and press B (next), X (previous) or Y (pause / resume).
+- **Playlists in game**: list playlist links in `[playlists]` and switch with d-pad left + RB / LB. No login: the link
+  is handed to the Spotify desktop app.
 - **Safe by design**: no internet access, no telemetry, no login, no Spotify credentials, no admin rights.
 
 ## Requirements
@@ -104,6 +106,7 @@ default, and the reason is written to `tropicalia-fm.log`.
 | | `prevent_clipping` | `true` | Peak limiter at -1 dBFS |
 | `[interface]` | `album_art` | `false` (`true` in the shipped file) | The album cover as the station's icon on the wheel |
 | `[controls]` | `controller` | `true` | Controller shortcuts |
+| `[playlists]` | `list` | `[]` | Spotify playlist links to switch between with the controller (hold d-pad left, RB next, LB previous) |
 
 
 ### How playback follows the radio (`exclusive = true`)

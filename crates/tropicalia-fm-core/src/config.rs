@@ -21,6 +21,7 @@ pub struct Config {
     pub audio: Audio,
     pub interface: Interface,
     pub controls: Controls,
+    pub playlists: Playlists,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -88,6 +89,36 @@ pub struct Controls {
     pub controller: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Playlists {
+    /// Spotify URIs (`spotify:playlist:<id>`) the controller shortcut cycles through, in the order of the file.
+    pub list: Vec<String>,
+}
+
+/// Most entries accepted in `playlists.list`.
+pub const MAX_PLAYLISTS: usize = 32;
+
+/// A Spotify link or URI as the canonical URI `spotify:<kind>:<id>` for a playlist, album or artist, or `None`.
+///
+/// Accepts `spotify:playlist:<id>`, `https://open.spotify.com/playlist/<id>?si=...` and the same with an
+/// `intl-xx/` segment. The id must be 22 base-62 characters, so the result is safe to hand to the shell.
+pub fn spotify_uri(text: &str) -> Option<String> {
+    let t = text.trim();
+    let (kind, id) = if let Some(rest) = t.strip_prefix("spotify:") {
+        rest.split_once(':')?
+    } else {
+        let rest = t.strip_prefix("https://open.spotify.com/")?;
+        let path = rest.split(['?', '#']).next()?;
+        let path = match path.strip_prefix("intl-") {
+            Some(p) => p.split_once('/')?.1,
+            None => path,
+        };
+        path.trim_end_matches('/').split_once('/')?
+    };
+    let id_ok = id.len() == 22 && id.bytes().all(|b| b.is_ascii_alphanumeric());
+    (matches!(kind, "playlist" | "album" | "artist") && id_ok).then(|| format!("spotify:{kind}:{id}"))
+}
+
 impl Default for Config {
     fn default() -> Self {
         Config {
@@ -109,6 +140,7 @@ impl Default for Config {
             },
             interface: Interface { album_art: false },
             controls: Controls { controller: true },
+            playlists: Playlists::default(),
         }
     }
 }
@@ -153,6 +185,7 @@ const SECTIONS: &[(&str, &[&str])] = &[
     ("audio", &["gain_db", "normalize", "target_lufs", "max_boost_db", "max_cut_db", "prevent_clipping"]),
     ("interface", &["album_art"]),
     ("controls", &["controller"]),
+    ("playlists", &["list"]),
 ];
 
 /// Settings from the file's text. `None` (no file) gives the defaults with no diagnostics.
@@ -223,6 +256,23 @@ pub fn load(text: Option<&str>) -> Loaded {
             ("audio", "prevent_clipping") => r.bool(&at, &v, &mut c.audio.prevent_clipping),
             ("interface", "album_art") => r.bool(&at, &v, &mut c.interface.album_art),
             ("controls", "controller") => r.bool(&at, &v, &mut c.controls.controller),
+            ("playlists", "list") => match v.as_array() {
+                Some(items) => {
+                    for item in items {
+                        match item.as_str().and_then(spotify_uri) {
+                            Some(uri) if c.playlists.list.len() >= MAX_PLAYLISTS => {
+                                r.warn(format!("playlists.list: {uri} ignored, at most {MAX_PLAYLISTS} are used"))
+                            }
+                            Some(uri) if c.playlists.list.contains(&uri) => {}
+                            Some(uri) => c.playlists.list.push(uri),
+                            None => r.warn(format!(
+                                "playlists.list: {item} ignored: expected a Spotify playlist link or spotify:playlist:<id>"
+                            )),
+                        }
+                    }
+                }
+                None => r.bad(&at, &v, "a list of Spotify links"),
+            },
             _ => unreachable!("every schema key is handled"),
         }
     }
@@ -360,6 +410,41 @@ mod tests {
         assert!(msgs.iter().any(|m| m.contains("[playbak]")));
         assert!(msgs.iter().any(|m| m.contains("`gain`")));
         assert!(msgs.iter().any(|m| m.contains("`world_radios`")), "settings belong in their section");
+    }
+
+    #[test]
+    fn spotify_links_become_uris() {
+        let id = "37i9dQZF1DXcBWIGoYBM5M";
+        let want = Some(format!("spotify:playlist:{id}"));
+        assert_eq!(spotify_uri(&format!("spotify:playlist:{id}")), want);
+        assert_eq!(spotify_uri(&format!("https://open.spotify.com/playlist/{id}?si=abc123")), want);
+        assert_eq!(spotify_uri(&format!(" https://open.spotify.com/intl-pt/playlist/{id} ")), want);
+        assert_eq!(spotify_uri(&format!("spotify:album:{id}")), Some(format!("spotify:album:{id}")));
+        for bad in [
+            "",
+            "spotify:track:37i9dQZF1DXcBWIGoYBM5M",
+            "spotify:playlist:short",
+            "http://open.spotify.com/playlist/x",
+            "spotify:playlist:37i9dQZF1DXcBWIGoYBM5&",
+            "https://evil.example/playlist/37i9dQZF1DXcBWIGoYBM5M",
+        ] {
+            assert_eq!(spotify_uri(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn playlists_list_is_validated_one_by_one() {
+        let l = load(Some(
+            "[playlists]\nlist = [\"spotify:playlist:37i9dQZF1DXcBWIGoYBM5M\", \"nope\", 3, \"https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M\", \"spotify:playlist:0123456789abcdefghijkl\"]\n",
+        ));
+        assert_eq!(
+            l.config.playlists.list,
+            ["spotify:playlist:37i9dQZF1DXcBWIGoYBM5M", "spotify:playlist:0123456789abcdefghijkl"]
+        );
+        assert_eq!(l.diagnostics.len(), 2, "{:?}", l.diagnostics);
+        let l = load(Some("[playlists]\nlist = \"x\"\n"));
+        assert!(l.config.playlists.list.is_empty());
+        assert_eq!(l.diagnostics.len(), 1);
     }
 
     #[test]
