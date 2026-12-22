@@ -140,6 +140,7 @@ mod live {
                 return None;
             }
             self.last_search = Some(Instant::now());
+            let _timed = crate::perf::ARTISTS.time();
             // another version of the same title right after: the page may still show the last one's link
             let skip = self
                 .last

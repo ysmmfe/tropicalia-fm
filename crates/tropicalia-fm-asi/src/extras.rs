@@ -67,6 +67,7 @@ struct Song {
 
 struct Extras {
     album_art: bool,
+    all_artists: bool,
     controller: bool,
     media: Media,
     icon: Option<Icon>,
@@ -85,6 +86,7 @@ pub fn spawn(cfg: &Config, radio: Radio, icon_row: bool) {
         controls::spawn();
     }
     let album_art = cfg.interface.album_art;
+    let all_artists = cfg.interface.all_artists;
     let controller = cfg.controls.controller;
     let started = std::thread::Builder::new().name("tropicalia-fm extras".into()).spawn(move || {
         crate::win::com_init();
@@ -101,6 +103,7 @@ pub fn spawn(cfg: &Config, radio: Radio, icon_row: bool) {
         };
         let mut x = Extras {
             album_art,
+            all_artists,
             controller,
             media: Media::new(),
             icon,
@@ -124,6 +127,7 @@ pub fn spawn(cfg: &Config, radio: Radio, icon_row: bool) {
 
 impl Extras {
     fn tick(&mut self) {
+        let _timed = crate::perf::EXTRAS.time();
         let text = SHARED.text.load(Ordering::Relaxed);
         let spotify = SHARED.spotify.load(Ordering::Relaxed);
         if text {
@@ -141,7 +145,7 @@ impl Extras {
             if self.album_art && !song.cover_done {
                 Self::cover_step(&mut self.media, self.icon.as_mut(), song, &mut self.last_cover);
             }
-            if text && !song.artists_done {
+            if text && self.all_artists && !song.artists_done {
                 Self::artists_step(&mut self.artists, song);
             }
         }
@@ -176,6 +180,7 @@ impl Extras {
         if (song.since.elapsed().as_millis() as u64) < at {
             return;
         }
+        let _timed = crate::perf::COVER.time();
         let last_try = song.cover_try + 1 == COVER_TRIES_MS.len();
         song.cover_try += 1;
         match media.cover() {

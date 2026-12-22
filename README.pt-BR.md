@@ -91,6 +91,7 @@ valor usa o padrão e o motivo vai para o `tropicalia-fm.log`.
 | Seção | Opção | Padrão | O que faz |
 | --- | --- | --- | --- |
 | `[station]` | `world_radios` | `false` (`true` no arquivo distribuído) | Rádios do mundo (casa, academia, lojas) também tocam a sua música |
+| | `dance` | `true` | O pessoal dança na batida da música (`false` remove o gancho da dança e a análise de andamento) |
 | | `label` | `"Tropicalia FM"` | Nome da estação na roda (letras acentuadas podem não aparecer na fonte do jogo) |
 | `[playback]` | `exclusive` | `false` (`true` no arquivo distribuído) | O Spotify segue o rádio e só é ouvido pelo jogo |
 | | `pause_on_start` | `true` | Sem a reprodução exclusiva: pausa o Spotify que estiver tocando quando o jogo abre |
@@ -103,6 +104,7 @@ valor usa o padrão e o motivo vai para o `tropicalia-fm.log`.
 | | `gain_db` | `0.0` | Ganho fixo extra (-12 a +12 dB) |
 | | `prevent_clipping` | `true` | Limitador de pico em -1 dBFS |
 | `[interface]` | `album_art` | `false` (`true` no arquivo distribuído) | A capa do álbum como ícone da estação na roda |
+| | `all_artists` | `true` | Todos os artistas na roda, lidos da janela do Spotify (`false`: só o primeiro artista, e o Spotify trabalha menos) |
 | `[controls]` | `controller` | `true` | Atalhos do controle |
 
 
@@ -139,6 +141,9 @@ Spotify, *anterior* primeiro volta ao começo da música quando ela já tocou po
   mostra o nível medido e o ganho; `gain_db` soma um valor fixo.
 - **O Spotify toca no desktop depois de fechar o jogo**: com `exclusive = true` isso não deveria acontecer; abra uma
   issue com o log. Com `exclusive = false` é o esperado.
+- **Queda de FPS**: coloque `dance`, `all_artists` e `album_art` como `false` no `tropicalia-fm.toml` e veja se
+  melhora. Depois abra uma issue com o `tropicalia-fm.log`: a linha `perf:` (uma por minuto) mostra quanto tempo cada
+  parte do plugin gastou no último minuto, e assim dá para achar a que custa quadros.
 - **Antivírus ou aviso de microfone**: capturar o áudio do Spotify usa o loopback por aplicativo do Windows, que alguns
   antivírus mostram como acesso ao microfone. Nenhum áudio sai do seu PC.
 - **Outra coisa**: [abra um bug report](../../issues/new?template=bug_report.yml) com o `tropicalia-fm.log` (ele tem

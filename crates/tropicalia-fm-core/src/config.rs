@@ -28,6 +28,9 @@ pub struct Station {
     /// Radios in the world (home, gym, shops, other cars) tuned to the station play the music too, not only the
     /// player's own radio.
     pub world_radios: bool,
+    /// People on foot and in cars dance to the song's beat. Needs a hook in the game's dance code and a tempo
+    /// analysis of the audio; off, neither runs.
+    pub dance: bool,
     /// The station's name on the radio wheel.
     pub label: String,
 }
@@ -80,6 +83,9 @@ pub struct Audio {
 pub struct Interface {
     /// The song's album cover as the station's wheel icon.
     pub album_art: bool,
+    /// Every artist of the song on the wheel, read from Spotify's window with UI Automation (which makes Spotify keep
+    /// its accessibility tree up to date). Off: only the artist Windows' media session gives.
+    pub all_artists: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -91,7 +97,7 @@ pub struct Controls {
 impl Default for Config {
     fn default() -> Self {
         Config {
-            station: Station { world_radios: false, label: DEFAULT_LABEL.to_string() },
+            station: Station { world_radios: false, dance: true, label: DEFAULT_LABEL.to_string() },
             playback: Playback {
                 exclusive: false,
                 pause_on_start: true,
@@ -107,7 +113,7 @@ impl Default for Config {
                 max_cut_db: 6.0,
                 prevent_clipping: true,
             },
-            interface: Interface { album_art: false },
+            interface: Interface { album_art: false, all_artists: true },
             controls: Controls { controller: true },
         }
     }
@@ -148,10 +154,10 @@ pub struct Loaded {
 }
 
 const SECTIONS: &[(&str, &[&str])] = &[
-    ("station", &["world_radios", "label"]),
+    ("station", &["world_radios", "dance", "label"]),
     ("playback", &["exclusive", "pause_on_start", "manual_play", "leave_grace_ms", "command_timeout_ms"]),
     ("audio", &["gain_db", "normalize", "target_lufs", "max_boost_db", "max_cut_db", "prevent_clipping"]),
-    ("interface", &["album_art"]),
+    ("interface", &["album_art", "all_artists"]),
     ("controls", &["controller"]),
 ];
 
@@ -197,6 +203,7 @@ pub fn load(text: Option<&str>) -> Loaded {
         let at = format!("{section}.{name}");
         match (section.as_str(), name.as_str()) {
             ("station", "world_radios") => r.bool(&at, &v, &mut c.station.world_radios),
+            ("station", "dance") => r.bool(&at, &v, &mut c.station.dance),
             ("station", "label") => match v.as_str().map(str::trim) {
                 Some(t) if !t.is_empty() && t.len() <= MAX_LABEL_BYTES && !t.chars().any(char::is_control) => {
                     if !t.is_ascii() {
@@ -222,6 +229,7 @@ pub fn load(text: Option<&str>) -> Loaded {
             ("audio", "max_cut_db") => r.num(&at, &v, 0.0, 24.0, &mut c.audio.max_cut_db),
             ("audio", "prevent_clipping") => r.bool(&at, &v, &mut c.audio.prevent_clipping),
             ("interface", "album_art") => r.bool(&at, &v, &mut c.interface.album_art),
+            ("interface", "all_artists") => r.bool(&at, &v, &mut c.interface.all_artists),
             ("controls", "controller") => r.bool(&at, &v, &mut c.controls.controller),
             _ => unreachable!("every schema key is handled"),
         }
@@ -360,6 +368,19 @@ mod tests {
         assert!(msgs.iter().any(|m| m.contains("[playbak]")));
         assert!(msgs.iter().any(|m| m.contains("`gain`")));
         assert!(msgs.iter().any(|m| m.contains("`world_radios`")), "settings belong in their section");
+    }
+
+    #[test]
+    fn the_heavy_extras_can_be_turned_off_and_are_on_by_default() {
+        let d = Config::default();
+        assert!(d.station.dance && d.interface.all_artists, "behaviour is unchanged unless asked");
+        let c = ok("[station]\ndance = false\n[interface]\nall_artists = false\nalbum_art = true\n");
+        assert!(!c.station.dance);
+        assert!(!c.interface.all_artists);
+        assert!(c.interface.album_art);
+        let l = load(Some("[station]\ndance = \"no\"\n"));
+        assert!(l.config.station.dance, "a bad value keeps the default");
+        assert_eq!(l.diagnostics.len(), 1);
     }
 
     #[test]

@@ -6,6 +6,9 @@
 # Radios in the world (home, gym, shops, other cars) tuned to the station play your music too.
 # false: only the radio you control (your car, your headphones). Default: false.
 world_radios = true
+# People dance to the song's beat. Turning it off removes the hook in the game's dance code and the tempo analysis of
+# the audio. Default: true.
+dance = true
 # The station's name on the radio wheel (1 to 40 characters). Letters with accents may not show in the game's font.
 # Default: "Tropicalia FM".
 label = "Tropicalia FM"
@@ -46,6 +49,9 @@ prevent_clipping = true
 # The song's album cover as the station's icon on the radio wheel (a song without a cover shows the station icon).
 # Default: false.
 album_art = true
+# Every artist of the song on the wheel ("Ana, Bia & Carla"), read from Spotify's window. This keeps Spotify's
+# accessibility tree up to date, which costs it some processor time; false shows only the first artist. Default: true.
+all_artists = true
 
 [controls]
 # Controller shortcuts while the station plays: hold d-pad left (the radio wheel) and press B for the next song,

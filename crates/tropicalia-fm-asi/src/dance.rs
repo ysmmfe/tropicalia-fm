@@ -53,6 +53,11 @@ pub fn set_delay_ms(ms: f32) {
     DELAY_MS.store(ms.to_bits(), Ordering::Relaxed);
 }
 
+/// The dance hooks are in (so the tempo of the audio is worth measuring).
+pub fn installed() -> bool {
+    PAGE.load(Ordering::Relaxed) != 0
+}
+
 pub fn handed_out() -> u64 {
     HANDED.load(Ordering::Relaxed)
 }
@@ -65,6 +70,7 @@ pub fn beat_offset(beat_s: f64, bpm: f32) -> f32 {
 
 /// `station`'s real stream `real`, or the stand-in when it is our station and Spotify plays.
 fn stand_in(station: usize, real: usize) -> usize {
+    let _timed = crate::perf::DANCE.time();
     let page = PAGE.load(Ordering::Relaxed);
     if page == 0 || station == 0 || station != STATION.load(Ordering::Relaxed) {
         return real;

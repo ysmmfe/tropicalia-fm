@@ -9,6 +9,7 @@
 
 pub mod game;
 pub mod logging;
+pub mod perf;
 pub mod settings;
 pub mod station;
 pub mod volume;
@@ -47,8 +48,14 @@ fn start() {
     logging::info(&format!("Tropicália FM {} loaded from {}", env!("CARGO_PKG_VERSION"), win::module_dir().display()));
     let cfg = settings::get();
     logging::info(&format!(
-        "settings: exclusive={} world_radios={} normalize={} target={} LUFS",
-        cfg.playback.exclusive, cfg.station.world_radios, cfg.audio.normalize, cfg.audio.target_lufs
+        "settings: exclusive={} world_radios={} normalize={} target={} LUFS; dance={} album_art={} all_artists={}",
+        cfg.playback.exclusive,
+        cfg.station.world_radios,
+        cfg.audio.normalize,
+        cfg.audio.target_lufs,
+        cfg.station.dance,
+        cfg.interface.album_art,
+        cfg.interface.all_artists
     ));
     // the runtime maps the game image some time after the loader runs us: wait for it
     let t0 = std::time::Instant::now();

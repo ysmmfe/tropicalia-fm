@@ -129,6 +129,7 @@ mod live {
     }
 
     fn reply(key: u32, base: u32, suffix: char) -> u32 {
+        let _timed = crate::perf::TEXT.time();
         match std::panic::catch_unwind(|| answer(key, suffix)).unwrap_or(Answer::Game) {
             Answer::Ours => base.wrapping_add(GENERATION.load(Ordering::Relaxed) % KEYS),
             Answer::Nothing => 0,
