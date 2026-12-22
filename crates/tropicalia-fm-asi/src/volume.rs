@@ -82,7 +82,7 @@ mod live {
     fn spotify_pids() -> Vec<u32> {
         crate::win::processes()
             .into_iter()
-            .filter(|p| p.name.eq_ignore_ascii_case("Spotify.exe"))
+            .filter(|p| p.name.eq_ignore_ascii_case(&crate::settings::get().media.process))
             .map(|p| p.pid)
             .collect()
     }

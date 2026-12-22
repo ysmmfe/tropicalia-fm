@@ -47,10 +47,14 @@ pub fn counters() -> (u64, u64) {
 /// Spotify's main process (the Spotify.exe whose parent is not a Spotify.exe), if it runs.
 pub fn spotify_pid() -> Option<u32> {
     let procs = crate::win::processes();
-    let ids: Vec<u32> = procs.iter().filter(|p| p.name.eq_ignore_ascii_case("Spotify.exe")).map(|p| p.pid).collect();
+    let ids: Vec<u32> = procs
+        .iter()
+        .filter(|p| p.name.eq_ignore_ascii_case(&crate::settings::get().media.process))
+        .map(|p| p.pid)
+        .collect();
     procs
         .iter()
-        .filter(|p| p.name.eq_ignore_ascii_case("Spotify.exe"))
+        .filter(|p| p.name.eq_ignore_ascii_case(&crate::settings::get().media.process))
         .find(|p| !ids.contains(&p.parent))
         .map(|p| p.pid)
 }

@@ -1,4 +1,4 @@
-//! Spotify Desktop through Windows' media session API (the one behind the volume flyout and media keys): its
+//! The music app (Spotify by default; see `[media]` in the settings) through Windows' media session API (the one behind the volume flyout and media keys): its
 //! playback status, the current track, and play / pause / next / previous. No Spotify account access, no network.
 
 use std::time::{Duration, Instant};
@@ -63,9 +63,11 @@ impl Media {
     /// Spotify's media session, if it has one.
     pub fn session(&mut self) -> Option<Session> {
         let sessions = self.manager()?.GetSessions().ok()?;
-        (0..sessions.Size().ok()?)
-            .filter_map(|i| sessions.GetAt(i).ok())
-            .find(|s| s.SourceAppUserModelId().is_ok_and(|id| id.to_string().to_ascii_lowercase().contains("spotify")))
+        (0..sessions.Size().ok()?).filter_map(|i| sessions.GetAt(i).ok()).find(|s| {
+            s.SourceAppUserModelId().is_ok_and(|id| {
+                id.to_string().to_ascii_lowercase().contains(&crate::settings::get().media.session_match)
+            })
+        })
     }
 
     pub fn status(&mut self) -> Spotify {
