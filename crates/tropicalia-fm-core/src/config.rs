@@ -301,8 +301,14 @@ pub fn load(text: Option<&str>) -> Loaded {
         }
         None => match custom_process {
             Some(p) => {
-                c.media.session_match = custom_session
-                    .unwrap_or_else(|| p.trim_end_matches(|ch| ch != '.').trim_end_matches('.').to_ascii_lowercase());
+                c.media.session_match = custom_session.unwrap_or_else(|| {
+                    let stem = p.rsplit_once('.').map_or(p.as_str(), |(stem, _)| stem);
+                    if stem.is_empty() {
+                        p.to_ascii_lowercase()
+                    } else {
+                        stem.to_ascii_lowercase()
+                    }
+                });
                 c.media.process = p;
             }
             None => {
@@ -466,6 +472,10 @@ mod tests {
         assert_eq!((m.app, m.process.as_str(), m.session_match.as_str()), (MediaApp::Custom, "Tidal.exe", "tidal"));
         let m = ok("[media]\napp = \"custom\"\nprocess = \"x.exe\"\nsession_match = \"MyApp\"\n").media;
         assert_eq!(m.session_match, "myapp");
+        let m = ok("[media]\napp = \"custom\"\nprocess = \"Tidal\"\n").media;
+        assert_eq!(m.session_match, "tidal", "an extensionless name keeps a non-empty match");
+        let m = ok("[media]\napp = \"custom\"\nprocess = \".exe\"\n").media;
+        assert!(!m.session_match.is_empty());
     }
 
     #[test]
