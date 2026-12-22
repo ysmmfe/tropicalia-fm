@@ -7,6 +7,7 @@
 //!
 //! Decisions (playback, settings, audio processing) live in `tropicalia_fm_core`; this crate observes and executes.
 
+pub mod diag;
 pub mod game;
 pub mod logging;
 pub mod settings;
@@ -45,6 +46,8 @@ static STARTED: AtomicBool = AtomicBool::new(false);
 /// Start-up, on our own thread (nothing heavy may run inside the loader lock).
 fn start() {
     logging::info(&format!("Tropicália FM {} loaded from {}", env!("CARGO_PKG_VERSION"), win::module_dir().display()));
+    #[cfg(windows)]
+    diag::log_environment("at load");
     let cfg = settings::get();
     logging::info(&format!(
         "settings: exclusive={} world_radios={} normalize={} target={} LUFS",
@@ -72,6 +75,8 @@ fn start() {
         }
     };
     logging::info(&format!("game: {image}"));
+    #[cfg(windows)]
+    diag::log_environment("after the game image was found");
     #[cfg(windows)]
     director::run(image.base);
 }

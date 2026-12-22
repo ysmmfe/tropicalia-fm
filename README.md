@@ -78,7 +78,10 @@ release's `BUILD-REPORT.md` names the commit it was built from and the tests tha
 
 - **Windows 11** (Windows 10 is untested).
 - **GTA VI build 1.0.2.1** with a loader for `.asi` plugins: VODKA (tested with 0.7.5); larp and other `.asi`
-  loaders are untested. Any other game build is detected and left alone.
+  loaders are untested. The plugin uses nothing specific to one loader (it is a plain DLL that finds the game image
+  by itself), but that is not a test: to try another loader, follow
+  [the loader checks](docs/testing/manual-test-matrix.md#loader-compatibility) and report the result. Any other game
+  build is detected and left alone.
 - The **Spotify desktop app** (Free or Premium), not the web player.
 - A controller is optional (Xbox-compatible or DualSense).
 
@@ -133,6 +136,9 @@ button, *previous* first goes back to the start of the song when it has played f
 
 - **The station is not on the wheel**: check `tropicalia-fm.log` next to the `.asi`. It names the game build it found;
   on any build other than 1.0.2.1 the plugin changes nothing.
+- **Another loader**: the log starts with an `environment:` block (host process, plugin path, the loader's files) and a
+  `game:` line. If there is no log at all, the loader did not load the `.asi` (check its own folder and log); if the
+  log says `no supported build` or `no module large enough`, attach it to an issue.
 - **Silence on the station**: is Spotify the desktop app, and running? The log's `playback:` lines show what the
   plugin sees (`Spotify NotRunning` otherwise), and a `capture:` line says whether Spotify's audio could be captured.
 - **Too quiet / too loud**: keep Spotify's own volume at 100 %. The log's `stats:` line (once a minute) shows the

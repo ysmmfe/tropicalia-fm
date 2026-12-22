@@ -4,6 +4,15 @@ All notable changes. Versions follow SemVer; `-rc.N` versions are experimental p
 
 ## [Unreleased]
 
+### Added
+- The log now starts with an `environment:` block: the host process, the plugin's own path and every module in the
+  process that is not part of Windows, written at load and again once the game image is found (a loader may run
+  the plugin before the game is mapped). A report from an `.asi` loader nobody has tested shows how the plugin was
+  loaded without asking the reporter anything.
+- The log says when the game build was recognised by its code instead of the PE header, and, when no module is large
+  enough to be the game image, names the largest modules that were found.
+- Manual test matrix: loader compatibility rows (L-01 to L-04).
+
 ## [0.1.0] - 2026-12-15
 
 First stable release: 0.1.0-rc.3 validated in game on the reference setup (Windows 11, GTA VI 1.0.2.1, VODKA 0.7.5,

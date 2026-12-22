@@ -74,6 +74,19 @@ Result codes: **P** pass, **F** fail (describe), **N/A**, **–** not run.
 | C-03 | yes | Settings errors | Put `gain_db = 99` and a typo key in the file | Game starts; log names both problems |
 | C-04 | no | Fresh install | Follow the README install on a clean mods folder | Works without other files |
 
+## Loader compatibility
+
+Run these (after S-01) on any `.asi` loader other than the reference one, with the shipped `tropicalia-fm.toml`.
+A loader is only called compatible after every critical row here and the critical rows of the sections above pass on
+it, and the report names the loader, its version and where the plugin was placed. Attach `tropicalia-fm.log`.
+
+| ID | Critical | Scenario | Steps | Expected |
+| --- | --- | --- | --- | --- |
+| L-01 | yes | Plugin is loaded | Put `tropicalia-fm.asi` and `tropicalia-fm.toml` where the loader reads plugins, start the game, reach the world | `tropicalia-fm.log` appears **next to the `.asi`** and starts with `loaded from`, then an `environment:` block (twice: at load and after the game image was found) naming the host process, the `.asi` and the loader's own files |
+| L-02 | yes | Game image and build | Read the log after the world has loaded | A `game:` line with `build 1.0.2.1` (it may say `by code`). A `no supported build` or `no module large enough` line is a fail: attach the log |
+| L-03 | yes | Station | S-01 and S-02 (station on the wheel, Spotify plays) | Both pass |
+| L-04 | yes | Exit guard | R-01 and R-02 | Both pass; `guard:` lines in the log after the kill |
+
 ## Result sheet
 
 | ID | Result | Notes |
