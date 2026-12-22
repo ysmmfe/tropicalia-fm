@@ -286,22 +286,15 @@ impl Extras {
             if !ours {
                 continue; // only while the station has Spotify
             }
-            match a {
-                Action::NextPlaylist => {
-                    self.change_playlist(1);
-                    continue;
-                }
-                Action::PreviousPlaylist => {
-                    self.change_playlist(-1);
-                    continue;
-                }
-                _ => {}
+            if a == Action::NextPlaylist {
+                self.change_playlist(1);
+                continue;
             }
             let ok = match a {
                 Action::Next => self.media.next(),
                 Action::Previous => self.media.previous(),
                 Action::PlayPause => self.media.toggle(),
-                Action::NextPlaylist | Action::PreviousPlaylist => unreachable!("handled above"),
+                Action::NextPlaylist => unreachable!("handled above"),
             };
             if ok && a != Action::PlayPause {
                 self.fast_until = Some(Instant::now() + FAST_FOR);

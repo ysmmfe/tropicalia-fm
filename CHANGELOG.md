@@ -5,8 +5,8 @@ All notable changes. Versions follow SemVer; `-rc.N` versions are experimental p
 ## [Unreleased]
 
 ### Added
-- Playlists in game: `[playlists] list` takes Spotify playlist links; with d-pad left held, RB / LB (R1 / L1 on a
-  DualSense) switch to the next / previous one. The link is handed to the Spotify desktop app, so there is still no
+- Playlists in game: `[playlists] list` takes Spotify playlist links; with d-pad left held, A (Cross on a
+  DualSense) switches to the next one. The link is handed to the Spotify desktop app, so there is still no
   login and no credentials. Not yet validated in game.
 
 ## [0.1.0] - 2026-12-15

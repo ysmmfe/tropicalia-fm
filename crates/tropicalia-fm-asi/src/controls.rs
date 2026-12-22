@@ -1,6 +1,6 @@
 //! Controller shortcuts while the station plays: hold d-pad left (which opens the radio wheel) and press B for the
-//! next song, X for the previous one, Y to pause or resume (Circle, Square, Triangle on a DualSense), RB / LB (R1 / L1)
-//! for the next / previous playlist from `[playlists]`.
+//! next song, X for the previous one, Y to pause or resume (Circle, Square, Triangle on a DualSense), A (Cross)
+//! for the next playlist from `[playlists]`.
 //!
 //! The pads are read directly, only while the game window is in front: XInput pads through XInput, and Sony DualSense
 //! pads (which are not XInput devices) from their HID input reports, opened read-only and shared, so the game still
@@ -13,8 +13,7 @@ pub const DPAD_LEFT: u16 = 0x0004;
 pub const B: u16 = 0x2000;
 pub const X: u16 = 0x4000;
 pub const Y: u16 = 0x8000;
-pub const LB: u16 = 0x0100;
-pub const RB: u16 = 0x0200;
+pub const A: u16 = 0x1000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -22,7 +21,6 @@ pub enum Action {
     Previous,
     PlayPause,
     NextPlaylist,
-    PreviousPlaylist,
 }
 
 /// Turns button states into actions: a press of B / X / Y while d-pad left is held.
@@ -44,10 +42,8 @@ impl Combo {
             Some(Action::Previous)
         } else if pressed & Y != 0 {
             Some(Action::PlayPause)
-        } else if pressed & RB != 0 {
+        } else if pressed & A != 0 {
             Some(Action::NextPlaylist)
-        } else if pressed & LB != 0 {
-            Some(Action::PreviousPlaylist)
         } else {
             None
         }
@@ -84,13 +80,8 @@ pub fn dualsense_buttons(report: &[u8]) -> Option<u16> {
     if b & 0x80 != 0 {
         out |= Y; // Triangle
     }
-    // the next byte: L1 is 0x01, R1 is 0x02
-    let shoulders = report.get(at + 1).copied().unwrap_or(0);
-    if shoulders & 0x01 != 0 {
-        out |= LB;
-    }
-    if shoulders & 0x02 != 0 {
-        out |= RB;
+    if b & 0x20 != 0 {
+        out |= A; // Cross
     }
     Some(out)
 }
@@ -300,9 +291,8 @@ mod tests {
         assert_eq!(c.feed(DPAD_LEFT), None);
         assert_eq!(c.feed(DPAD_LEFT | X), Some(Action::Previous));
         assert_eq!(c.feed(DPAD_LEFT | X | Y), Some(Action::PlayPause));
-        assert_eq!(c.feed(DPAD_LEFT | RB), Some(Action::NextPlaylist));
-        assert_eq!(c.feed(DPAD_LEFT | RB | LB), Some(Action::PreviousPlaylist));
-        assert_eq!(c.feed(RB), None, "needs d-pad left");
+        assert_eq!(c.feed(DPAD_LEFT | A), Some(Action::NextPlaylist));
+        assert_eq!(c.feed(A), None, "needs d-pad left");
     }
 
     #[test]
@@ -313,8 +303,8 @@ mod tests {
         assert_eq!(dualsense_buttons(&usb), Some(DPAD_LEFT | B));
         usb[8] = 0x08 | 0x10; // centred, Square
         assert_eq!(dualsense_buttons(&usb), Some(X));
-        usb[9] = 0x03; // L1 and R1
-        assert_eq!(dualsense_buttons(&usb), Some(X | LB | RB));
+        usb[8] = 0x08 | 0x20; // centred, Cross
+        assert_eq!(dualsense_buttons(&usb), Some(A));
         let mut bt = [0u8; 78];
         bt[0] = 0x31;
         bt[9] = 0x07 | 0x80; // hat up-left, Triangle
