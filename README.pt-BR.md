@@ -70,8 +70,8 @@ O código mostrado tem que ser igual ao da linha do zip no `SHA256SUMS.txt`. Se 
 - **O Spotify segue o rádio**: sintonizou, toca; trocou de estação, abriu o menu de pausa ou fechou o jogo, pausa.
   Com o jogo aberto ele só é ouvido pelo jogo, e o volume dele volta quando você sai, mesmo se o jogo travar.
 - **O pessoal dança na batida** da música que está tocando.
-- **Atalhos no controle**: segure o direcional para a esquerda e aperte B (próxima), X (anterior) ou Y (pausar /
-  retomar).
+- **Atalhos no controle**: segure o direcional para a esquerda e aperte B (próxima), X (anterior), Y (pausar /
+  retomar), RB / LB (volume), L3 (aleatório) ou R3 (repetir).
 - **Atalhos no teclado** (opcional): próxima, anterior, pausar / retomar, aleatório, repetir, avançar/voltar na música e
   o volume próprio da estação, nas teclas que você escolher (o teclado numérico por padrão).
 - **Volume da estação**: aumente ou diminua só a estação, sem mexer no volume do Spotify nem do jogo.
@@ -135,6 +135,9 @@ Com `exclusive = false` o Spotify continua um app do desktop sempre que a estaç
 | Próxima faixa | Segure direcional esquerdo + **B** (Círculo) | Tecla de mídia *Próxima* |
 | Faixa anterior | Segure direcional esquerdo + **X** (Quadrado) | Tecla de mídia *Anterior* |
 | Pausar / retomar | Segure direcional esquerdo + **Y** (Triângulo) | Tecla de mídia *Play/Pause* |
+| Volume da estação + / − | Segure direcional esquerdo + **RB** / **LB** (R1 / L1) | |
+| Aleatório | Segure direcional esquerdo + clique do analógico esquerdo (L3) | |
+| Repetir | Segure direcional esquerdo + clique do analógico direito (R3) | |
 
 Com `keyboard = true` as teclas abaixo também funcionam (mude com as configurações `key_*`):
 

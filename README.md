@@ -71,7 +71,7 @@ release's `BUILD-REPORT.md` names the commit it was built from and the tests tha
   pauses. While the game runs it is heard only through the game, and its volume comes back when you quit, even after
   a crash.
 - **People dance to the beat** of the song playing.
-- **Controller shortcuts**: hold d-pad left and press B (next), X (previous) or Y (pause / resume).
+- **Controller shortcuts**: hold d-pad left and press B (next), X (previous), Y (pause / resume), RB / LB (volume), L3 (shuffle) or R3 (repeat).
 - **Keyboard shortcuts** (opt-in): next, previous, pause / resume, shuffle, repeat, seek and the station's own volume,
   on keys you choose (the numeric keypad by default).
 - **Station volume**: turn the station up or down on its own, without touching Spotify's or the game's volume.
@@ -135,6 +135,9 @@ With `exclusive = false` Spotify stays a desktop app whenever the station is not
 | Next track | Hold d-pad left + **B** (Circle) | Media key *Next track* |
 | Previous track | Hold d-pad left + **X** (Square) | Media key *Previous track* |
 | Pause / resume | Hold d-pad left + **Y** (Triangle) | Media key *Play/Pause* |
+| Station volume up / down | Hold d-pad left + **RB** / **LB** (R1 / L1) | |
+| Shuffle | Hold d-pad left + left stick click (L3) | |
+| Repeat | Hold d-pad left + right stick click (R3) | |
 
 With `keyboard = true` the keys below also work (change them with the `key_*` settings):
 
