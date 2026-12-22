@@ -87,6 +87,8 @@ struct Extras {
     playlist: Option<usize>,
     /// When a handed playlist is checked for playing, and until when.
     play_check: Option<(Instant, Instant)>,
+    /// The song playing when the playlist was handed over.
+    play_before: Option<Track>,
 }
 
 /// Start the extras thread. `radio` is used for the icon once our wheel row is claimed.
@@ -123,6 +125,7 @@ pub fn spawn(cfg: &Config, radio: Radio, icon_row: bool) {
             playlists,
             playlist: None,
             play_check: None,
+            play_before: None,
         };
         loop {
             std::thread::sleep(TICK);
@@ -168,24 +171,34 @@ impl Extras {
         self.playlist_play();
     }
 
-    /// A playlist handed to Spotify may only be opened, not played: if the station still has no sound a moment later,
-    /// press play (once the status says playing, nothing more is sent).
+    /// A playlist handed to Spotify may only be opened, not played. The check ends only when the song has changed
+    /// from the one playing when the playlist was handed over (Spotify playing is not proof: it may still be playing
+    /// the old playlist). Until then, a Spotify that is not playing is told to play. If the song never changes, the
+    /// log says so.
     fn playlist_play(&mut self) {
         let Some((at, until)) = self.play_check else { return };
         let now = Instant::now();
-        if now >= until || !SHARED.ours.load(Ordering::Relaxed) {
+        if !SHARED.ours.load(Ordering::Relaxed) {
             self.play_check = None;
             return;
         }
         if now < at {
             return;
         }
-        if self.media.status() == Spotify::Playing {
+        let current = self.media.track().filter(|t| !t.title.is_empty());
+        if current.is_some() && current != self.play_before {
             self.play_check = None;
-        } else {
-            self.media.send(Command::Play);
-            self.play_check = Some((now + Duration::from_millis(1500), until));
+            return;
         }
+        if now >= until {
+            self.play_check = None;
+            warn("controls: Spotify opened the playlist but the song did not change; it may need a click in Spotify");
+            return;
+        }
+        if self.media.status() != Spotify::Playing {
+            self.media.send(Command::Play);
+        }
+        self.play_check = Some((now + Duration::from_millis(1000), until));
     }
 
     fn change_playlist(&mut self, step: isize) {
@@ -206,6 +219,7 @@ impl Extras {
             self.playlist = Some(i);
             self.fast_until = Some(Instant::now() + FAST_FOR);
             let now = Instant::now();
+            self.play_before = self.media.track().filter(|t| !t.title.is_empty());
             self.play_check = Some((now + PLAYLIST_PLAY_AFTER, now + PLAYLIST_PLAY_FOR));
         }
     }
