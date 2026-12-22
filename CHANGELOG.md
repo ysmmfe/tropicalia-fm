@@ -4,6 +4,18 @@ All notable changes. Versions follow SemVer; `-rc.N` versions are experimental p
 
 ## [Unreleased]
 
+### Added
+- `perf:` line in the log once a minute: how many times and how long (average, longest, calls over 1 ms) each part of
+  the plugin ran, on the game's own threads (audio, dance and song-text hooks) and on the plugin's (main loop, media
+  status, extras, artists, cover, tempo, process search). To find what costs frames; nothing is claimed fixed yet.
+- `[station] dance` (default `true`) and `[interface] all_artists` (default `true`): turn off the dance hook and tempo
+  analysis, or reading every artist from Spotify's window. With both and `album_art` off, those parts do not run.
+
+### Changed
+- Watching for Spotify to close no longer lists every process on the PC once a second: the capture waits on Spotify's
+  process handle instead.
+- The tempo of the audio is no longer analysed while the dance is off.
+
 ## [0.1.0] - 2026-12-15
 
 First stable release: 0.1.0-rc.3 validated in game on the reference setup (Windows 11, GTA VI 1.0.2.1, VODKA 0.7.5,

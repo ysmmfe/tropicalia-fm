@@ -11,7 +11,9 @@ use windows::Win32::Media::Audio::*;
 use windows::Win32::System::Com::IAgileObject;
 use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::BLOB;
-use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForSingleObject};
+use windows::Win32::System::Threading::{
+    CreateEventW, OpenProcess, SetEvent, WaitForSingleObject, PROCESS_SYNCHRONIZE,
+};
 use windows::Win32::System::Variant::VT_BLOB;
 
 /// A captured block louder than this after compensation means the volume is not where we think (a ramp, or someone
@@ -46,6 +48,7 @@ pub fn counters() -> (u64, u64) {
 
 /// Spotify's main process (the Spotify.exe whose parent is not a Spotify.exe), if it runs.
 pub fn spotify_pid() -> Option<u32> {
+    let _timed = crate::perf::PROCESSES.time();
     let procs = crate::win::processes();
     let ids: Vec<u32> = procs.iter().filter(|p| p.name.eq_ignore_ascii_case("Spotify.exe")).map(|p| p.pid).collect();
     procs
@@ -91,7 +94,13 @@ impl IActivateAudioInterfaceCompletionHandler_Impl for Activated_Impl {
 // IAgileObject has no methods: it only tells COM the handler may be called from any thread.
 impl windows::Win32::System::Com::IAgileObject_Impl for Activated_Impl {}
 
-/// An event handle closed on drop.
+/// Spotify's process, to see it end without listing every process on the PC once a second.
+fn open_process(pid: u32) -> Option<Event> {
+    // SAFETY: a documented call; the handle is closed by `Event`'s drop.
+    unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, pid) }.ok().map(Event)
+}
+
+/// An event handle closed on drop (also used for a process handle).
 struct Event(HANDLE);
 impl Drop for Event {
     fn drop(&mut self) {
@@ -183,6 +192,8 @@ fn run(pid: u32) -> Result<(), String> {
     info(&format!("capture: Spotify (process {pid}) captured as 48 kHz stereo float"));
     let ring = crate::route::ring();
     let mut checked = Instant::now();
+    // an exited process signals its handle; without one (not opened), the process list is searched instead
+    let process = open_process(pid);
     let mut frames_buf: Vec<(f32, f32)> = Vec::with_capacity(4096);
     // the beat of what is captured, for the dancers (`dance`)
     let mut tempo = tropicalia_fm_core::tempo::Tracker::new(48_000.0);
@@ -192,7 +203,12 @@ fn run(pid: u32) -> Result<(), String> {
         unsafe { WaitForSingleObject(event.0, 200) };
         if checked.elapsed() > Duration::from_secs(1) {
             checked = Instant::now();
-            if spotify_pid() != Some(pid) {
+            let gone = match &process {
+                // SAFETY: waiting (not at all) on a process handle we own.
+                Some(p) => (unsafe { WaitForSingleObject(p.0, 0) }) == WAIT_OBJECT_0,
+                None => spotify_pid() != Some(pid),
+            };
+            if gone {
                 // SAFETY: stopping our own client.
                 let _ = unsafe { client.Stop() };
                 info("capture: Spotify closed or restarted");
@@ -231,12 +247,15 @@ fn run(pid: u32) -> Result<(), String> {
                 continue;
             }
             ring.push(frames_buf.iter().copied());
-            for &(l, r) in &frames_buf {
-                tempo.push(l, r);
+            if crate::dance::installed() {
+                for &(l, r) in &frames_buf {
+                    tempo.push(l, r);
+                }
             }
         }
-        if last_beat.elapsed() >= BEAT_EVERY {
+        if last_beat.elapsed() >= BEAT_EVERY && crate::dance::installed() {
             last_beat = Instant::now();
+            let _timed = crate::perf::TEMPO.time();
             if let Some(b) = tempo.estimate().filter(|b| b.confidence > MIN_BEAT_CONFIDENCE) {
                 // `ago_s` counts back from the end of what was captured, which is now
                 crate::dance::set_beat(b.bpm, crate::route::now_ms() as f64 - b.ago_s as f64 * 1000.0);

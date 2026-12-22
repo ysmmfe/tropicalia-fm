@@ -8,6 +8,7 @@
 pub mod config;
 pub mod dsp;
 pub mod hash;
+pub mod perf;
 pub mod playback;
 pub mod route;
 pub mod tempo;

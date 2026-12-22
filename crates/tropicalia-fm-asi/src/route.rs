@@ -99,6 +99,7 @@ unsafe fn replace(image: usize, player: usize) {
     let tick: u32 = unsafe { peek(audio + AUDIO_TICK) };
     let headroom: f32 = unsafe { peek(player + SP_HEADROOM) };
     let channels = (unsafe { peek::<u16>(player + SP_CHANNELS) } as usize).min(8);
+    let _timed = crate::perf::AUDIO.time();
     OURS.fetch_add(1, Ordering::Relaxed);
     LAST_STREAM_MS.store(now_ms() + 1, Ordering::Relaxed);
     let mut guard = mixer();

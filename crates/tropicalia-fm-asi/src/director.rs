@@ -75,9 +75,13 @@ fn set_up(image: usize, cfg: &Config) -> Option<(Radio, Station, bool)> {
         Err(e) => warn(&format!("audio: {e}")),
     }
     if route::installed() {
-        match crate::dance::install(image, st.page) {
-            Ok(()) => info("dance: the station's music has a beat for people on foot"),
-            Err(e) => warn(&format!("dance: {e}; nobody dances to the station")),
+        if cfg.station.dance {
+            match crate::dance::install(image, st.page) {
+                Ok(()) => info("dance: the station's music has a beat for people on foot"),
+                Err(e) => warn(&format!("dance: {e}; nobody dances to the station")),
+            }
+        } else {
+            info("dance: off (station.dance = false); no hook in the game's dance code, no tempo analysis");
         }
     }
     info(&format!(
@@ -114,6 +118,7 @@ pub fn run(image: usize) {
 
     loop {
         std::thread::sleep(TICK);
+        let _timed = crate::perf::DIRECTOR.time();
         let now = route::now_ms();
 
         if !label_done && Instant::now() >= next_label {
@@ -145,6 +150,7 @@ pub fn run(image: usize) {
 
         if last_status.elapsed() >= STATUS_EVERY {
             last_status = Instant::now();
+            let _timed = crate::perf::MEDIA_STATUS.time();
             spotify = media.status();
         }
         let route_ready = route::installed() && crate::capture::running();
@@ -221,6 +227,7 @@ pub fn run(image: usize) {
             info(&format!(
                 "stats: stream calls {calls}, ours {ours}; capture packets {packets}, gated {gated}; {chain}; dance streams {}; state {state}", crate::dance::handed_out()
             ));
+            info(&crate::perf::report());
         }
     }
 }

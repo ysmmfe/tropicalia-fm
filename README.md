@@ -91,6 +91,7 @@ default, and the reason is written to `tropicalia-fm.log`.
 | Section | Setting | Default | What it does |
 | --- | --- | --- | --- |
 | `[station]` | `world_radios` | `false` (`true` in the shipped file) | Radios in the world (home, gym, shops) play your music too |
+| | `dance` | `true` | People dance to the song's beat (`false` removes the dance hook and the tempo analysis) |
 | | `label` | `"Tropicalia FM"` | The station's name on the wheel (accented letters may not show in the game's font) |
 | `[playback]` | `exclusive` | `false` (`true` in the shipped file) | Spotify follows the radio and is heard only through the game |
 | | `pause_on_start` | `true` | Without exclusive playback: pause a Spotify that is playing when the game starts |
@@ -103,6 +104,7 @@ default, and the reason is written to `tropicalia-fm.log`.
 | | `gain_db` | `0.0` | Extra fixed gain (-12 to +12 dB) |
 | | `prevent_clipping` | `true` | Peak limiter at -1 dBFS |
 | `[interface]` | `album_art` | `false` (`true` in the shipped file) | The album cover as the station's icon on the wheel |
+| | `all_artists` | `true` | Every artist on the wheel, read from Spotify's window (`false`: only the first artist, and Spotify does less work) |
 | `[controls]` | `controller` | `true` | Controller shortcuts |
 
 
@@ -139,6 +141,9 @@ button, *previous* first goes back to the start of the song when it has played f
   measured level and the gain; `gain_db` adds a fixed amount.
 - **Spotify plays on the desktop after closing the game**: with `exclusive = true` this should not happen; please
   open an issue with the log. With `exclusive = false` it is expected.
+- **Frame rate drops**: set `dance`, `all_artists` and `album_art` to `false` in `tropicalia-fm.toml` and see if it
+  helps. Then open an issue with `tropicalia-fm.log`: its `perf:` line (once a minute) shows how long each part of
+  the plugin ran in the last minute, so the one that costs frames can be found.
 - **Antivirus or microphone prompt**: capturing Spotify's audio uses Windows' per-app loopback, which some antivirus
   products report as microphone access. No audio leaves your PC.
 - **Something else**: [open a bug report](../../issues/new?template=bug_report.yml) with `tropicalia-fm.log`
