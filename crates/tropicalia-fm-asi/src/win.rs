@@ -37,6 +37,11 @@ pub fn module_dir() -> PathBuf {
     module_path().and_then(|p| p.parent().map(|d| d.to_path_buf())).unwrap_or_else(|| PathBuf::from("."))
 }
 
+/// Full path of the host process's executable (what the loader injected us into).
+pub fn host_exe() -> Option<PathBuf> {
+    std::env::current_exe().ok()
+}
+
 /// The host process is rundll32 (our helper process): the plugin must not start anything there.
 pub fn host_is_rundll32() -> bool {
     std::env::current_exe()
@@ -54,6 +59,8 @@ pub fn spawn_detached(f: fn()) {
 #[derive(Debug, Clone)]
 pub struct Module {
     pub name: String,
+    /// Full path of the module's file (empty when unknown).
+    pub path: String,
     pub base: usize,
     pub size: usize,
 }
@@ -78,8 +85,10 @@ pub fn modules() -> Vec<Module> {
         let mut ok = Module32FirstW(snap, &mut e) != 0;
         while ok {
             let len = e.szModule.iter().position(|&c| c == 0).unwrap_or(e.szModule.len());
+            let path_len = e.szExePath.iter().position(|&c| c == 0).unwrap_or(e.szExePath.len());
             out.push(Module {
                 name: String::from_utf16_lossy(&e.szModule[..len]),
+                path: String::from_utf16_lossy(&e.szExePath[..path_len]),
                 base: e.modBaseAddr as usize,
                 size: e.modBaseSize as usize,
             });

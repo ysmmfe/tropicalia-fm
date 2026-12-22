@@ -78,7 +78,10 @@ O código mostrado tem que ser igual ao da linha do zip no `SHA256SUMS.txt`. Se 
 
 - **Windows 11** (Windows 10 não foi testado).
 - **GTA VI build 1.0.2.1** com um carregador de plugins `.asi`: VODKA (testado com a 0.7.5); larp e outros
-  carregadores `.asi` não foram testados. Qualquer outra build do jogo é detectada e deixada como está.
+  carregadores `.asi` não foram testados. O plugin não usa nada específico de um carregador (é uma DLL comum que
+  encontra a imagem do jogo sozinha), mas isso não é um teste: para experimentar outro carregador, siga
+  [as verificações de carregador](docs/testing/manual-test-matrix.md#loader-compatibility) e conte o resultado.
+  Qualquer outra build do jogo é detectada e deixada como está.
 - O **app desktop do Spotify** (Free ou Premium), não o player web.
 - Controle é opcional (compatível com Xbox ou DualSense).
 
@@ -141,6 +144,9 @@ Spotify, *anterior* primeiro volta ao começo da música quando ela já tocou po
   issue com o log. Com `exclusive = false` é o esperado.
 - **Antivírus ou aviso de microfone**: capturar o áudio do Spotify usa o loopback por aplicativo do Windows, que alguns
   antivírus mostram como acesso ao microfone. Nenhum áudio sai do seu PC.
+- **Outro carregador**: o log começa com um bloco `environment:` (processo, caminho do plugin, arquivos do carregador)
+  e uma linha `game:`. Sem nenhum log, o carregador não carregou o `.asi` (veja a pasta e o log dele); se o log diz
+  `no supported build` ou `no module large enough`, anexe-o a uma issue.
 - **Outra coisa**: [abra um bug report](../../issues/new?template=bug_report.yml) com o `tropicalia-fm.log` (ele tem
   nomes de músicas; apague o que não quiser compartilhar).
 
