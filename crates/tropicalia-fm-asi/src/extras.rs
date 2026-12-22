@@ -15,6 +15,7 @@ use crate::picture;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use tropicalia_fm_core::config::Config;
+use tropicalia_fm_core::playback::{Command, Spotify};
 
 const TICK: Duration = Duration::from_millis(100);
 const TRACK_EVERY: Duration = Duration::from_secs(1);
@@ -27,6 +28,10 @@ const FAST_FOR: Duration = Duration::from_secs(4);
 const COVER_TRIES_MS: [u64; 9] = [0, 400, 800, 1200, 1600, 2000, 3000, 4500, 6000];
 /// How long to look for the song's other artists on Spotify's page.
 const ARTISTS_FOR: Duration = Duration::from_secs(10);
+/// After a playlist is handed to Spotify, how long until it is told to play if it is still not playing (the desktop
+/// app may only open the playlist), and how long that check goes on.
+const PLAYLIST_PLAY_AFTER: Duration = Duration::from_millis(1500);
+const PLAYLIST_PLAY_FOR: Duration = Duration::from_secs(8);
 
 /// What the main loop tells the extras thread.
 #[derive(Default)]
@@ -77,6 +82,13 @@ struct Extras {
     fast_until: Option<Instant>,
     /// The fingerprint of the last song's cover bytes (None: it had none).
     last_cover: Option<u64>,
+    /// Spotify URIs from `[playlists]`, and the one handed to Spotify last.
+    playlists: Vec<String>,
+    playlist: Option<usize>,
+    /// When a handed playlist is checked for playing, and until when.
+    play_check: Option<(Instant, Instant)>,
+    /// The song playing when the playlist was handed over.
+    play_before: Option<Track>,
 }
 
 /// Start the extras thread. `radio` is used for the icon once our wheel row is claimed.
@@ -86,6 +98,7 @@ pub fn spawn(cfg: &Config, radio: Radio, icon_row: bool) {
     }
     let album_art = cfg.interface.album_art;
     let controller = cfg.controls.controller;
+    let playlists = cfg.playlists.list.clone();
     let started = std::thread::Builder::new().name("tropicalia-fm extras".into()).spawn(move || {
         crate::win::com_init();
         let icon = if icon_row {
@@ -109,6 +122,10 @@ pub fn spawn(cfg: &Config, radio: Radio, icon_row: bool) {
             last_track: Instant::now() - TRACK_EVERY,
             fast_until: None,
             last_cover: None,
+            playlists,
+            playlist: None,
+            play_check: None,
+            play_before: None,
         };
         loop {
             std::thread::sleep(TICK);
@@ -150,6 +167,60 @@ impl Extras {
         }
         if self.controller {
             self.controls();
+        }
+        self.playlist_play();
+    }
+
+    /// A playlist handed to Spotify may only be opened, not played. The check ends only when the song has changed
+    /// from the one playing when the playlist was handed over (Spotify playing is not proof: it may still be playing
+    /// the old playlist). Until then, a Spotify that is not playing is told to play. If the song never changes, the
+    /// log says so.
+    fn playlist_play(&mut self) {
+        let Some((at, until)) = self.play_check else { return };
+        let now = Instant::now();
+        if !SHARED.ours.load(Ordering::Relaxed) {
+            self.play_check = None;
+            return;
+        }
+        if now < at {
+            return;
+        }
+        let current = self.media.track().filter(|t| !t.title.is_empty());
+        if current.is_some() && current != self.play_before {
+            self.play_check = None;
+            return;
+        }
+        if now >= until {
+            self.play_check = None;
+            warn("controls: Spotify opened the playlist but the song did not change; it may need a click in Spotify");
+            return;
+        }
+        if self.media.status() != Spotify::Playing {
+            self.media.send(Command::Play);
+        }
+        self.play_check = Some((now + Duration::from_millis(1000), until));
+    }
+
+    fn change_playlist(&mut self, step: isize) {
+        let n = self.playlists.len() as isize;
+        if n == 0 {
+            info("controls: no playlists in tropicalia-fm.toml ([playlists] list)");
+            return;
+        }
+        let i = match self.playlist {
+            Some(p) => (p as isize + step).rem_euclid(n) as usize,
+            None if step > 0 => 0,
+            None => (n - 1) as usize,
+        };
+        let uri = self.playlists[i].clone();
+        let ok = crate::win::open_spotify_uri(&uri);
+        info(&format!("controls: playlist {}/{n} {uri}{}", i + 1, if ok { "" } else { " (Windows did not open it)" }));
+        if ok {
+            self.playlist = Some(i);
+            self.fast_until = Some(Instant::now() + FAST_FOR);
+            let now = Instant::now();
+            self.play_before = self.media.track().filter(|t| !t.title.is_empty());
+            self.play_check = Some((now + PLAYLIST_PLAY_AFTER, now + PLAYLIST_PLAY_FOR));
         }
     }
 
@@ -229,10 +300,15 @@ impl Extras {
             if !ours {
                 continue; // only while the station has Spotify
             }
+            if a == Action::NextPlaylist {
+                self.change_playlist(1);
+                continue;
+            }
             let ok = match a {
                 Action::Next => self.media.next(),
                 Action::Previous => self.media.previous(),
                 Action::PlayPause => self.media.toggle(),
+                Action::NextPlaylist => unreachable!("handled above"),
             };
             if ok && a != Action::PlayPause {
                 self.fast_until = Some(Instant::now() + FAST_FOR);

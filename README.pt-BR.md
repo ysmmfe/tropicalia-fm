@@ -104,6 +104,7 @@ valor usa o padrão e o motivo vai para o `tropicalia-fm.log`.
 | | `prevent_clipping` | `true` | Limitador de pico em -1 dBFS |
 | `[interface]` | `album_art` | `false` (`true` no arquivo distribuído) | A capa do álbum como ícone da estação na roda |
 | `[controls]` | `controller` | `true` | Atalhos do controle |
+| `[playlists]` | `list` | `[]` | Links de playlists do Spotify para alternar pelo controle (segure o direcional esquerdo e aperte A para a próxima) |
 
 
 ### Como o Spotify segue o rádio (`exclusive = true`)
