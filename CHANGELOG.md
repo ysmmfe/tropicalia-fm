@@ -7,6 +7,8 @@ All notable changes. Versions follow SemVer; `-rc.N` versions are experimental p
 ### Added
 - Keyboard shortcuts (opt-in, `[controls] keyboard = true`): next, previous, pause / resume, shuffle, repeat, seek back
   and forward, station volume down and up; every key is configurable (`key_*`), the numeric keypad by default.
+- Controller shortcuts for station volume (hold d-pad left + RB / LB), shuffle (L3) and repeat (R3), on Xbox-compatible
+  pads and the DualSense. Not yet tested in game.
 - The station's own volume (`volume_step_db`), after the normalizer and before the limiter.
 - Session recap page (`recaps/recap-<date>-<time>.html`): time heard, most heard artists and songs, the session's
   soundtrack. Local only; `[recap] enabled = false` turns it off.

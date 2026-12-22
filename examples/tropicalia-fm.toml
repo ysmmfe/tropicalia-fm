@@ -51,7 +51,8 @@ album_art = true
 
 [controls]
 # Controller shortcuts while the station plays: hold d-pad left (the radio wheel) and press B for the next song,
-# X for the previous one, Y to pause or resume (Circle, Square, Triangle on a DualSense). Default: true.
+# X for the previous one, Y to pause or resume, RB / LB for the station volume, a left stick click for shuffle and
+# a right stick click for repeat (Circle, Square, Triangle, R1, L1, L3, R3 on a DualSense). Default: true.
 controller = true
 # Keyboard shortcuts, only while the game window is in front. Default: false.
 keyboard = false

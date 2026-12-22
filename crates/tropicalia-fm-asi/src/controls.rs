@@ -1,5 +1,6 @@
 //! Controller shortcuts while the station plays: hold d-pad left (which opens the radio wheel) and press B for the
-//! next song, X for the previous one, Y to pause or resume (Circle, Square, Triangle on a DualSense).
+//! next song, X for the previous one, Y to pause or resume, RB / LB for the station volume, the left stick click for
+//! shuffle and the right stick click for repeat (Circle, Square, Triangle, R1, L1, L3, R3 on a DualSense).
 //!
 //! The pads are read directly, only while the game window is in front: XInput pads through XInput, and Sony DualSense
 //! pads (which are not XInput devices) from their HID input reports, opened read-only and shared, so the game still
@@ -9,6 +10,10 @@ use std::time::{Duration, Instant};
 
 /// Buttons in XInput's layout (DualSense reports are converted to it).
 pub const DPAD_LEFT: u16 = 0x0004;
+pub const L3: u16 = 0x0040;
+pub const R3: u16 = 0x0080;
+pub const LB: u16 = 0x0100;
+pub const RB: u16 = 0x0200;
 pub const B: u16 = 0x2000;
 pub const X: u16 = 0x4000;
 pub const Y: u16 = 0x8000;
@@ -50,7 +55,7 @@ pub fn bindings(k: &tropicalia_fm_core::config::Keys) -> Vec<(u8, Action)> {
     })
 }
 
-/// Turns button states into actions: a press of B / X / Y while d-pad left is held.
+/// Turns button states into actions: a press of B / X / Y / LB / RB / L3 / R3 while d-pad left is held.
 #[derive(Debug, Default)]
 pub struct Combo {
     last: u16,
@@ -63,15 +68,18 @@ impl Combo {
         if buttons & DPAD_LEFT == 0 {
             return None;
         }
-        if pressed & B != 0 {
-            Some(Action::Next)
-        } else if pressed & X != 0 {
-            Some(Action::Previous)
-        } else if pressed & Y != 0 {
-            Some(Action::PlayPause)
-        } else {
-            None
-        }
+        [
+            (B, Action::Next),
+            (X, Action::Previous),
+            (Y, Action::PlayPause),
+            (RB, Action::VolumeUp),
+            (LB, Action::VolumeDown),
+            (L3, Action::Shuffle),
+            (R3, Action::Repeat),
+        ]
+        .into_iter()
+        .find(|(b, _)| pressed & b != 0)
+        .map(|(_, a)| a)
     }
 }
 
@@ -81,9 +89,10 @@ pub const DUALSENSE_PRODUCTS: [u16; 2] = [0x0ce6, 0x0df2];
 /// A DualSense input report (as read, report id first) reduced to the buttons the shortcuts use, in XInput's layout.
 ///
 /// Layout (public documentation of the DualSense report, e.g. Linux's hid-playstation driver): one byte holds the
-/// d-pad hat in its low nibble (0 up, clockwise, 8 centred) and Square 0x10, Cross 0x20, Circle 0x40, Triangle 0x80.
-/// It is byte 8 of the USB report 0x01 (64 bytes), byte 9 of the Bluetooth report 0x31, and byte 5 of the short
-/// Bluetooth report 0x01 a pad sends until it is asked for full reports.
+/// d-pad hat in its low nibble (0 up, clockwise, 8 centred) and Square 0x10, Cross 0x20, Circle 0x40, Triangle 0x80;
+/// the next byte holds L1 0x01, R1 0x02, L3 0x40, R3 0x80. They are bytes 8 and 9 of the USB report 0x01 (64 bytes),
+/// 9 and 10 of the Bluetooth report 0x31, and 5 and 6 of the short Bluetooth report 0x01 a pad sends until it is
+/// asked for full reports.
 pub fn dualsense_buttons(report: &[u8]) -> Option<u16> {
     let at = match (report.first()?, report.len()) {
         (0x01, n) if n >= 64 => 8,
@@ -92,6 +101,7 @@ pub fn dualsense_buttons(report: &[u8]) -> Option<u16> {
         _ => return None,
     };
     let b = report[at];
+    let c = report[at + 1];
     let mut out = 0u16;
     if matches!(b & 0x0f, 5..=7) {
         out |= DPAD_LEFT;
@@ -104,6 +114,11 @@ pub fn dualsense_buttons(report: &[u8]) -> Option<u16> {
     }
     if b & 0x80 != 0 {
         out |= Y; // Triangle
+    }
+    for (bit, button) in [(0x01, LB), (0x02, RB), (0x40, L3), (0x80, R3)] {
+        if c & bit != 0 {
+            out |= button;
+        }
     }
     Some(out)
 }
@@ -337,6 +352,11 @@ mod tests {
         assert_eq!(c.feed(DPAD_LEFT), None);
         assert_eq!(c.feed(DPAD_LEFT | X), Some(Action::Previous));
         assert_eq!(c.feed(DPAD_LEFT | X | Y), Some(Action::PlayPause));
+        assert_eq!(c.feed(DPAD_LEFT | RB), Some(Action::VolumeUp));
+        assert_eq!(c.feed(DPAD_LEFT | RB | LB), Some(Action::VolumeDown));
+        assert_eq!(c.feed(DPAD_LEFT | L3), Some(Action::Shuffle));
+        assert_eq!(c.feed(DPAD_LEFT | R3), Some(Action::Repeat));
+        assert_eq!(c.feed(RB), None, "without d-pad left nothing happens");
     }
 
     #[test]
@@ -347,6 +367,9 @@ mod tests {
         assert_eq!(dualsense_buttons(&usb), Some(DPAD_LEFT | B));
         usb[8] = 0x08 | 0x10; // centred, Square
         assert_eq!(dualsense_buttons(&usb), Some(X));
+        usb[8] = 0x08;
+        usb[9] = 0x01 | 0x02 | 0x40 | 0x80; // L1, R1, L3, R3
+        assert_eq!(dualsense_buttons(&usb), Some(LB | RB | L3 | R3));
         let mut bt = [0u8; 78];
         bt[0] = 0x31;
         bt[9] = 0x07 | 0x80; // hat up-left, Triangle
