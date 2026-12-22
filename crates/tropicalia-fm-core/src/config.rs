@@ -21,6 +21,46 @@ pub struct Config {
     pub audio: Audio,
     pub interface: Interface,
     pub controls: Controls,
+    pub media: Media,
+}
+
+/// Which desktop app the station plays. Everything is read through the Windows media session and the app's own
+/// audio, so any app that publishes a media session and has its own process can work.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MediaApp {
+    Spotify,
+    AppleMusic,
+    Qobuz,
+    /// Any other app: `media.process` is required.
+    Custom,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Media {
+    pub app: MediaApp,
+    /// The app's process (executable) name, compared ignoring case. Its audio is what is captured.
+    pub process: String,
+    /// Text that the app's media session id (its AppUserModelId) must contain, compared ignoring case.
+    pub session_match: String,
+}
+
+impl Media {
+    /// The built-in settings of a known app (`None` for `Custom`).
+    pub fn preset(app: MediaApp) -> Option<Media> {
+        let (process, session) = match app {
+            MediaApp::Spotify => ("Spotify.exe", "spotify"),
+            MediaApp::AppleMusic => ("AppleMusic.exe", "applemusic"),
+            MediaApp::Qobuz => ("Qobuz.exe", "qobuz"),
+            MediaApp::Custom => return None,
+        };
+        Some(Media { app, process: process.into(), session_match: session.into() })
+    }
+}
+
+impl Default for Media {
+    fn default() -> Self {
+        Media::preset(MediaApp::Spotify).expect("spotify has a preset")
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -109,6 +149,7 @@ impl Default for Config {
             },
             interface: Interface { album_art: false },
             controls: Controls { controller: true },
+            media: Media::default(),
         }
     }
 }
@@ -153,6 +194,7 @@ const SECTIONS: &[(&str, &[&str])] = &[
     ("audio", &["gain_db", "normalize", "target_lufs", "max_boost_db", "max_cut_db", "prevent_clipping"]),
     ("interface", &["album_art"]),
     ("controls", &["controller"]),
+    ("media", &["app", "process", "session_match"]),
 ];
 
 /// Settings from the file's text. `None` (no file) gives the defaults with no diagnostics.
@@ -192,6 +234,8 @@ pub fn load(text: Option<&str>) -> Loaded {
         }
     }
     let values = sectioned;
+    let mut custom_process: Option<String> = None;
+    let mut custom_session: Option<String> = None;
 
     for (section, name, v) in values {
         let at = format!("{section}.{name}");
@@ -223,13 +267,65 @@ pub fn load(text: Option<&str>) -> Loaded {
             ("audio", "prevent_clipping") => r.bool(&at, &v, &mut c.audio.prevent_clipping),
             ("interface", "album_art") => r.bool(&at, &v, &mut c.interface.album_art),
             ("controls", "controller") => r.bool(&at, &v, &mut c.controls.controller),
+            ("media", "app") => {
+                match v.as_str().map(|t| t.trim().to_ascii_lowercase().replace([' ', '-'], "_")).as_deref() {
+                    Some("spotify") => c.media.app = MediaApp::Spotify,
+                    Some("apple_music") => c.media.app = MediaApp::AppleMusic,
+                    Some("qobuz") => c.media.app = MediaApp::Qobuz,
+                    Some("custom") => c.media.app = MediaApp::Custom,
+                    _ => r.bad(&at, &v, "\"spotify\", \"apple_music\", \"qobuz\" or \"custom\""),
+                }
+            }
+            ("media", "process") => match v.as_str().map(str::trim) {
+                Some(t) if valid_process(t) => custom_process = Some(t.to_string()),
+                _ => r.bad(&at, &v, "an executable name such as \"Qobuz.exe\" (no path)"),
+            },
+            ("media", "session_match") => match v.as_str().map(str::trim) {
+                Some(t) if !t.is_empty() && t.len() <= 80 && !t.chars().any(char::is_control) => {
+                    custom_session = Some(t.to_ascii_lowercase())
+                }
+                _ => r.bad(&at, &v, "a non-empty piece of the app's media session id"),
+            },
             _ => unreachable!("every schema key is handled"),
         }
+    }
+    match Media::preset(c.media.app) {
+        Some(mut m) => {
+            if let Some(p) = custom_process {
+                m.process = p;
+            }
+            if let Some(t) = custom_session {
+                m.session_match = t;
+            }
+            c.media = m;
+        }
+        None => match custom_process {
+            Some(p) => {
+                c.media.session_match = custom_session.unwrap_or_else(|| {
+                    let stem = p.rsplit_once('.').map_or(p.as_str(), |(stem, _)| stem);
+                    if stem.is_empty() {
+                        p.to_ascii_lowercase()
+                    } else {
+                        stem.to_ascii_lowercase()
+                    }
+                });
+                c.media.process = p;
+            }
+            None => {
+                r.warn("media.app = \"custom\" needs media.process; using Spotify".into());
+                c.media = Media::default();
+            }
+        },
     }
     if c.playback.exclusive && !c.playback.pause_on_start {
         r.note("playback.pause_on_start = false has no effect while playback.exclusive = true".into());
     }
     Loaded { config: c, diagnostics: r.diagnostics }
+}
+
+/// A bare executable name: no path separators, 1 to 64 bytes, nothing a process name cannot hold.
+fn valid_process(t: &str) -> bool {
+    !t.is_empty() && t.len() <= 64 && !t.chars().any(|c| c.is_control() || matches!(c, '/' | '\\' | ':'))
 }
 
 struct Reader {
@@ -360,6 +456,38 @@ mod tests {
         assert!(msgs.iter().any(|m| m.contains("[playbak]")));
         assert!(msgs.iter().any(|m| m.contains("`gain`")));
         assert!(msgs.iter().any(|m| m.contains("`world_radios`")), "settings belong in their section");
+    }
+
+    #[test]
+    fn media_app_presets_and_overrides() {
+        assert_eq!(ok("").media, Media::default());
+        let m = ok("[media]\napp = \"Apple Music\"\n").media;
+        assert_eq!(
+            (m.app, m.process.as_str(), m.session_match.as_str()),
+            (MediaApp::AppleMusic, "AppleMusic.exe", "applemusic")
+        );
+        let m = ok("[media]\napp = \"qobuz\"\nprocess = \"Qobuz2.exe\"\n").media;
+        assert_eq!((m.process.as_str(), m.session_match.as_str()), ("Qobuz2.exe", "qobuz"));
+        let m = ok("[media]\napp = \"custom\"\nprocess = \"Tidal.exe\"\n").media;
+        assert_eq!((m.app, m.process.as_str(), m.session_match.as_str()), (MediaApp::Custom, "Tidal.exe", "tidal"));
+        let m = ok("[media]\napp = \"custom\"\nprocess = \"x.exe\"\nsession_match = \"MyApp\"\n").media;
+        assert_eq!(m.session_match, "myapp");
+        let m = ok("[media]\napp = \"custom\"\nprocess = \"Tidal\"\n").media;
+        assert_eq!(m.session_match, "tidal", "an extensionless name keeps a non-empty match");
+        let m = ok("[media]\napp = \"custom\"\nprocess = \".exe\"\n").media;
+        assert!(!m.session_match.is_empty());
+    }
+
+    #[test]
+    fn media_app_mistakes_fall_back_to_spotify() {
+        let l = load(Some("[media]\napp = \"custom\"\n"));
+        assert_eq!(l.config.media, Media::default());
+        assert!(l.diagnostics.iter().any(|d| d.message.contains("media.process")));
+        for bad in ["app = \"napster\"", "process = \"C:\\\\x\\\\Qobuz.exe\"", "session_match = \"\""] {
+            let l = load(Some(&format!("[media]\n{bad}\n")));
+            assert_eq!(l.config.media, Media::default(), "{bad}");
+            assert!(l.diagnostics.iter().any(|d| d.severity == Severity::Warning), "{bad}");
+        }
     }
 
     #[test]

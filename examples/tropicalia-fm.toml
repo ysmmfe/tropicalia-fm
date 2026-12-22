@@ -51,3 +51,12 @@ album_art = true
 # Controller shortcuts while the station plays: hold d-pad left (the radio wheel) and press B for the next song,
 # X for the previous one, Y to pause or resume (Circle, Square, Triangle on a DualSense). Default: true.
 controller = true
+
+[media]
+# The desktop app that plays the music: "spotify", "apple_music", "qobuz" or "custom". Default: "spotify".
+# Apple Music and Qobuz are NOT yet checked in game; see docs/testing/manual-test-matrix.md.
+app = "spotify"
+# Only to override the app's process name (always needed with app = "custom"), for example "Qobuz.exe".
+# process = "Qobuz.exe"
+# Only to override the text that the app's media session id must contain (default: the app's name).
+# session_match = "qobuz"

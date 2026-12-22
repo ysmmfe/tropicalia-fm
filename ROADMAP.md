@@ -32,7 +32,8 @@ Stability of the MVP comes first: nothing below the line starts before 0.1.0 is 
 5. **Several custom stations**: each needs its own cloned station and carrier; research in game.
 6. **GUI for settings**: a small external configurator writing `tropicalia-fm.toml`.
 7. **Media provider abstraction**: any app that publishes a Windows media session (the capture and control layer is
-   already generic apart from the process name); licensing of each provider to be checked.
+   already generic); the process and session are now configurable (`[media]`), and Apple Music and Qobuz still
+   need a check in game; licensing of each provider to be checked.
 8. **Other mod loaders and game builds**: build identification is already by code; each build needs its own addresses.
 
 Each item's technical, contractual and licensing constraints are worked out before implementation.

@@ -80,3 +80,13 @@ Result codes: **P** pass, **F** fail (describe), **N/A**, **–** not run.
 | --- | --- | --- |
 | S-01 | – | |
 | … | | |
+
+## Other music apps (`[media]`), not yet checked
+
+Repeat S-01 to S-05 with `app = "apple_music"` (Microsoft Store Apple Music for Windows) and `app = "qobuz"`
+(Qobuz desktop). For each, note in the report:
+
+- whether the log shows `capture: ... captured` (the process name matched and process loopback works);
+- play / pause / next / previous from the game, and the song title on the wheel;
+- whether the app's own volume is lowered and put back;
+- the app's real process name and media session id if the preset did not match (use `process` and `session_match`).

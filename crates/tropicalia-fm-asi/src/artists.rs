@@ -201,7 +201,7 @@ mod live {
         }
         let pids = crate::win::processes()
             .into_iter()
-            .filter(|p| p.name.eq_ignore_ascii_case("Spotify.exe"))
+            .filter(|p| p.name.eq_ignore_ascii_case(&crate::settings::get().media.process))
             .map(|p| p.pid)
             .collect::<Vec<_>>();
         if pids.is_empty() {
